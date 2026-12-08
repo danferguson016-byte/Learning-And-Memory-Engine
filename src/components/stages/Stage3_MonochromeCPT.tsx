@@ -777,22 +777,21 @@ export const Stage3_MonochromeCPT: React.FC<StageProps> = ({
         <section className="max-w-3xl mx-auto rounded-xl border border-[var(--sm-border)] bg-[var(--sm-card)] p-6 sm:p-8 space-y-6">
           <div className="space-y-2">
             <div className="text-xs font-medium text-[var(--sm-sage)]">
-              Stage 3 of 9 · Non-Verbal Sustained Attention &amp; Interruption Recovery · ~6.4 min
+              Part 3 of 9 · Shape watching · about 6.4 minutes
             </div>
             <h1 className="font-editorial text-2xl sm:text-3xl font-semibold text-[var(--sm-ink)] leading-tight text-balance">
-              Continuous Performance &amp; Spatial Recovery
+              Spot the Shapes
             </h1>
             <p className="text-sm sm:text-base text-[var(--sm-ink-secondary)] leading-relaxed">
               Press <kbd className="px-2 py-0.5 rounded border border-[var(--sm-border)] bg-[var(--sm-canvas)] font-mono text-xs font-semibold text-[var(--sm-ink)]">SPACEBAR</kbd>{" "}
-              immediately for any <strong>4-SIDED SHAPE</strong>. Do <strong>NOT</strong> press for any{" "}
-              <strong>3-SIDED TRIANGLE</strong>.
+              as fast as you can when you see a shape with <strong>4 sides</strong>. Do <strong>not</strong> press when you see a <strong>triangle</strong> (3 sides).
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="p-4 rounded-lg border border-[var(--sm-sage)]/45 bg-[var(--sm-canvas)] space-y-3">
               <div className="text-xs font-semibold text-[var(--sm-sage)]">
-                PRESS SPACEBAR — Any 4-Sided Shape (75%)
+                Press the spacebar: any 4-sided shape (most shapes)
               </div>
               <div className="flex items-center justify-around py-1">
                 {CPT_GO_SHAPES.map((id) => (
@@ -807,7 +806,7 @@ export const Stage3_MonochromeCPT: React.FC<StageProps> = ({
 
             <div className="p-4 rounded-lg border border-[var(--sm-terracotta)]/45 bg-[var(--sm-canvas)] space-y-3">
               <div className="text-xs font-semibold text-[var(--sm-terracotta)]">
-                DO NOT PRESS — Any 3-Sided Triangle (25%)
+                Do not press: any triangle (3 sides)
               </div>
               <div className="flex items-center justify-around py-1">
                 {CPT_NOGO_SHAPES.map((id) => (
@@ -822,9 +821,7 @@ export const Stage3_MonochromeCPT: React.FC<StageProps> = ({
           </div>
 
           <div className="p-4 rounded-lg border border-[var(--sm-border)] bg-[var(--sm-canvas)] text-xs sm:text-sm text-[var(--sm-ink-secondary)] leading-relaxed">
-            Twice during the block, drifting geometric rings will appear briefly for 20 seconds—drag them with your
-            pointer onto the center crosshair bullseye, then return immediately to Spacebar monitoring when shapes
-            resume.
+            Twice, floating rings will appear for about 20 seconds. Drag them onto the center target with your mouse. When the shapes come back, go straight back to pressing the spacebar.
           </div>
 
           <div className="pt-2 flex justify-end">
@@ -834,7 +831,7 @@ export const Stage3_MonochromeCPT: React.FC<StageProps> = ({
               onClick={handleBeginCpt}
               className="inline-flex items-center gap-2 px-6 py-3 rounded-lg text-sm font-semibold bg-[var(--sm-forest)] text-[var(--sm-accent-ink)] hover:opacity-90 disabled:opacity-45 whitespace-nowrap shrink-0 cursor-pointer"
             >
-              {entryArmed ? "Begin Continuous Performance Block" : "Arming Controls..."}
+              {"Start shape watching"}
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>

@@ -660,6 +660,16 @@ export const Stage5_VerbalVault: React.FC<StageProps> = ({
   /* Sub-Block 5.3: 48-Item Stratified Yes/No Recognition + Confidence        */
   /* ------------------------------------------------------------------------ */
 
+  // One-click 4-point answer: 1 = definitely NOT, 2 = probably NOT, 3 = probably ON, 4 = definitely ON
+  const pendingPctRef = useRef<number | null>(null);
+  const [chosenPoint, setChosenPoint] = useState<number | null>(null);
+  const POINT_LABELS: Record<number, string> = {
+    1: "Definitely NOT on first list",
+    2: "Probably NOT on first list",
+    3: "Probably ON first list",
+    4: "Definitely ON first list",
+  };
+
   const startRecognition = () => {
     recogRecordsRef.current = [];
     setRecogIdx(0);
@@ -696,10 +706,14 @@ export const Stage5_VerbalVault: React.FC<StageProps> = ({
       recogContainerRef.current,
       () => recogOnsetPerfRef.current,
       (resp) => {
-        if (resp.code === "KeyF") {
-          recordStep1Decision(true, resp.rtMs, resp.osRtMs, resp.responsePerfMs);
-        } else if (resp.code === "KeyJ") {
-          recordStep1Decision(false, resp.rtMs, resp.osRtMs, resp.responsePerfMs);
+        const POINT_BY_CODE: Record<string, number> = {
+          Digit1: 1, Numpad1: 1, Digit2: 2, Numpad2: 2, Digit3: 3, Numpad3: 3, Digit4: 4, Numpad4: 4,
+        };
+        const point = POINT_BY_CODE[resp.code];
+        if (point) {
+          pendingPctRef.current = point === 1 || point === 4 ? 95 : 65;
+          setChosenPoint(point);
+          recordStep1Decision(point >= 3, resp.rtMs, resp.osRtMs, resp.responsePerfMs);
         }
       }
     );
@@ -838,6 +852,20 @@ export const Stage5_VerbalVault: React.FC<StageProps> = ({
     }
   };
 
+  // Stamp confidence 180ms after the one-click answer so the chosen button stays visibly highlighted
+  useEffect(() => {
+    if (phase !== "recog_active" || recogStep !== "confidence" || !pendingDecision) return;
+    const pct = pendingPctRef.current;
+    if (pct === null) return;
+    const id = window.setTimeout(() => {
+      pendingPctRef.current = null;
+      setChosenPoint(null);
+      handleConfidenceSelected(pct);
+    }, 180);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, recogStep, pendingDecision]);
+
   // Coach-only fast-forward recognition helper for rapid end-to-end validation
   const handleCoachFastForwardRecog = () => {
     const remaining = recogSchedule.slice(recogIdx);
@@ -921,23 +949,24 @@ export const Stage5_VerbalVault: React.FC<StageProps> = ({
         <section className="rounded-xl border border-[var(--sm-border)] bg-[var(--sm-card)] p-6 sm:p-8 space-y-6">
           <div className="space-y-2">
             <div className="text-xs font-medium text-[var(--sm-sage)] font-mono tabular-nums">
-              Stage 5 of 9 · 20-Minute Delayed Retrieval Vault · ~5.0 min + 90s Rest
+              Part 5 of 9 · Memory check · about 5 minutes, then a 90-second rest
             </div>
             <h1 className="font-editorial text-2xl sm:text-3xl font-semibold text-[var(--sm-ink)] leading-tight text-balance">
-              Delayed Retrieval &amp; Source Recognition
+              What Do You Remember?
             </h1>
             <p className="text-sm sm:text-base text-[var(--sm-ink-secondary)] leading-relaxed">
-              We now revisit the <strong>FIRST word list</strong> you studied four times in Stage 2 across three short
-              checks: uncued free recall, category-cued recall, and a 48-word recognition check. Completing Stage 5
-              closes the Continuous Retention Zone and unlocks your 90-second Rest Checkpoint.
+              Now we check what you remember from the <strong>FIRST word list</strong>, the one you studied four times in Part 2. There are three short checks: (1) type any words you remember, (2) type words again with a category hint, (3) pick out the words you saw from a list of 48. A <strong>90-second rest</strong> comes right after.
             </p>
           </div>
 
           <div className="p-4 rounded-lg border border-[var(--sm-border)] bg-[var(--sm-canvas)] flex flex-wrap items-center justify-between gap-3 text-xs font-mono tabular-nums text-[var(--sm-ink-secondary)]">
-            <span>Measured retention lag: {retentionLagMin.toFixed(3)} min</span>
-            <span>3 retrieval parts · 90s recovery break follows</span>
+            <span>About {Math.round(retentionLagMin)} minutes since you studied the list</span>
+            <span>3 short checks · then a 90-second rest</span>
           </div>
 
+          <p className="text-sm text-[var(--sm-ink-secondary)]">
+            It is completely okay if the timer runs out. Anything you have typed is saved automatically.
+          </p>
           <div className="pt-2 flex justify-end">
             <button
               type="button"
@@ -945,7 +974,7 @@ export const Stage5_VerbalVault: React.FC<StageProps> = ({
               onClick={startLdfr}
               className="inline-flex items-center gap-2 px-6 py-3 rounded-lg text-sm font-semibold bg-[var(--sm-forest)] text-[var(--sm-accent-ink)] hover:opacity-90 disabled:opacity-45 whitespace-nowrap shrink-0 cursor-pointer"
             >
-              {entryArmed ? "Begin Delayed Free Recall" : "Arming Controls..."}
+              {"Start memory check"}
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
@@ -1081,7 +1110,7 @@ export const Stage5_VerbalVault: React.FC<StageProps> = ({
               onClick={() => startLdcrCategory(0)}
               className="inline-flex items-center gap-2 px-6 py-3 rounded-lg text-sm font-semibold bg-[var(--sm-forest)] text-[var(--sm-accent-ink)] hover:opacity-90 disabled:opacity-45 whitespace-nowrap shrink-0 cursor-pointer"
             >
-              {transitionArmed ? "Start Category Prompts" : "Arming Controls..."}
+              {"Start Category Prompts"}
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
@@ -1093,32 +1122,30 @@ export const Stage5_VerbalVault: React.FC<StageProps> = ({
         <section className="rounded-xl border border-[var(--sm-border)] bg-[var(--sm-card)] p-6 sm:p-10 space-y-6">
           <div className="space-y-2">
             <div className="text-xs font-medium text-[var(--sm-sage)]">
-              Part 5.3 · 48-Item Source Recognition &amp; Confidence
+              Part 5 · Word check 3 of 3 · 48 words
             </div>
             <h2 className="font-editorial text-2xl sm:text-3xl font-semibold text-[var(--sm-ink)]">
-              Yes / No Recognition Check
+              Was this word on the first list?
             </h2>
             <p className="text-sm sm:text-base text-[var(--sm-ink-secondary)] leading-relaxed">
-              You will now see 48 single words one at a time. Some appeared on the <strong>FIRST list</strong>, while
-              others come from the second list, related categories, or new words.
+              You will see 48 single words, one at a time. Some were on the <strong>FIRST list</strong> you studied.
+              Others are new, or come from the second list. For each word, pick the one answer that fits best.
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="p-4 rounded-lg border border-[var(--sm-border)] bg-[var(--sm-canvas)] space-y-1">
-              <div className="text-xs font-semibold text-[var(--sm-forest)]">Step 1: Pure Decision</div>
+              <div className="text-xs font-semibold text-[var(--sm-forest)]">One click per word</div>
               <div className="text-xs sm:text-sm text-[var(--sm-ink-secondary)]">
-                Press <kbd className="px-1.5 py-0.5 rounded border border-[var(--sm-border)] font-mono text-xs">F</kbd> or
-                click <strong>YES — On First List</strong>, or press{" "}
-                <kbd className="px-1.5 py-0.5 rounded border border-[var(--sm-border)] font-mono text-xs">J</kbd> or
-                click <strong>NO — Not On First List</strong>.
+                Choose from 4 answers: <strong>1</strong> Definitely NOT on the first list, <strong>2</strong> Probably NOT,{" "}
+                <strong>3</strong> Probably ON it, <strong>4</strong> Definitely ON it. Click, or press 1, 2, 3 or 4.
+                It moves on by itself.
               </div>
             </div>
             <div className="p-4 rounded-lg border border-[var(--sm-border)] bg-[var(--sm-canvas)] space-y-1">
-              <div className="text-xs font-semibold text-[var(--sm-forest)]">Step 2: Calibrated Confidence</div>
+              <div className="text-xs font-semibold text-[var(--sm-forest)]">A guess is fine</div>
               <div className="text-xs sm:text-sm text-[var(--sm-ink-secondary)]">
-                Click the probability bar from <strong>50% (Pure Guess)</strong> to <strong>100% (Certain)</strong> to
-                log your confidence and advance automatically.
+                Not sure? Choose a &quot;Probably&quot; answer and go with your first feeling.
               </div>
             </div>
           </div>
@@ -1130,7 +1157,7 @@ export const Stage5_VerbalVault: React.FC<StageProps> = ({
               onClick={startRecognition}
               className="inline-flex items-center gap-2 px-6 py-3 rounded-lg text-sm font-semibold bg-[var(--sm-forest)] text-[var(--sm-accent-ink)] hover:opacity-90 disabled:opacity-45 whitespace-nowrap shrink-0 cursor-pointer"
             >
-              {transitionArmed ? "Begin 48-Item Recognition" : "Arming Controls..."}
+              {"Begin 48-Item Recognition"}
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
@@ -1173,44 +1200,38 @@ export const Stage5_VerbalVault: React.FC<StageProps> = ({
             </div>
           </div>
 
-          {/* Step 1: Pure Decision Buttons / Keyboard F & J */}
-          {recogStep === "decision" && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <button
-                type="button"
-                onClick={(e) => handleRecogButtonClick(true, e)}
-                className="flex items-center justify-between px-5 py-4 rounded-lg border border-[var(--sm-forest)] bg-[var(--sm-forest)] text-[var(--sm-accent-ink)] font-semibold text-sm hover:opacity-90 transition-opacity cursor-pointer"
-              >
-                <span>YES — On First List</span>
-                <kbd className="px-2 py-0.5 rounded bg-black/20 font-mono text-xs">F</kbd>
-              </button>
-              <button
-                type="button"
-                onClick={(e) => handleRecogButtonClick(false, e)}
-                className="flex items-center justify-between px-5 py-4 rounded-lg border border-[var(--sm-border)] bg-[var(--sm-canvas)] text-[var(--sm-ink)] font-semibold text-sm hover:bg-[var(--sm-muted)] transition-colors cursor-pointer"
-              >
-                <span>NO — Not On First List</span>
-                <kbd className="px-2 py-0.5 rounded border border-[var(--sm-border)] font-mono text-xs text-[var(--sm-ink-secondary)]">
-                  J
-                </kbd>
-              </button>
+          {/* One-click 4-point answer (mouse or keys 1-4) */}
+          <div className="space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+              {[1, 2, 3, 4].map((pt) => {
+                const selected = chosenPoint === pt;
+                return (
+                  <button
+                    key={pt}
+                    type="button"
+                    disabled={recogStep !== "decision"}
+                    onClick={(e) => {
+                      pendingPctRef.current = pt === 1 || pt === 4 ? 95 : 65;
+                      setChosenPoint(pt);
+                      handleRecogButtonClick(pt >= 3, e);
+                    }}
+                    className={`flex flex-col items-start gap-1.5 px-4 py-4 rounded-lg border text-left text-sm font-semibold transition-colors ${
+                      selected
+                        ? "border-[var(--sm-forest)] bg-[var(--sm-forest)]"
+                        : "border-[var(--sm-border)] bg-[var(--sm-canvas)] text-[var(--sm-ink)]"
+                    }`}
+                    style={{ minHeight: "5rem", ...(selected ? { color: "#fff" } : {}) }}
+                  >
+                    <kbd className="px-2 py-0.5 rounded border border-current font-mono text-xs">{pt}</kbd>
+                    <span>{POINT_LABELS[pt]}</span>
+                  </button>
+                );
+              })}
             </div>
-          )}
-
-          {/* Step 2: Calibrated Confidence ProbabilityBar (50% Pure Guess -> 100% Certain) */}
-          {recogStep === "confidence" && pendingDecision && (
-            <div className="p-5 rounded-lg border border-[var(--sm-border)] bg-[var(--sm-canvas)] space-y-4">
-              <div className="text-xs font-mono text-[var(--sm-sage)]">
-                Choice recorded: <strong>{pendingDecision.saidYes ? "YES — On First List" : "NO — Not On First List"}</strong>
-              </div>
-              <ProbabilityBar
-                chanceFloorPct={50}
-                value={null}
-                onChange={handleConfidenceSelected}
-                label="Confidence in your Yes / No choice (50% Pure Guess → 100% Certain)"
-              />
+            <div className="text-xs text-[var(--sm-ink-secondary)]">
+              Click a choice or press 1, 2, 3 or 4. Your answer moves on right away.
             </div>
-          )}
+          </div>
 
           {coachMode && (
             <div className="pt-2 flex justify-end">
@@ -1236,14 +1257,16 @@ export const Stage5_VerbalVault: React.FC<StageProps> = ({
 
           <div className="space-y-2 max-w-xl mx-auto">
             <div className="text-xs font-medium text-[var(--sm-sage)]">
-              Scheduled Rest Checkpoint A · Stage 5 Complete
+              Part 5 done · Break time
             </div>
             <h2 className="font-editorial text-2xl sm:text-3xl font-semibold text-[var(--sm-ink)] text-balance">
-              Retention Zone Complete — 90-Second Recovery Break
+              The timed memory part is finished. Take a break.
             </h2>
             <p className="text-sm sm:text-base text-[var(--sm-ink-secondary)] leading-relaxed">
-              Your 20-minute verbal memory retention cycle is safely sealed. Stand up, relax your shoulders, blink away
-              from the screen, and take a sip of water before beginning the Stage 6 Exam-Architecture modules.
+              Stand up, stretch, rest your eyes, and have some water. Your progress is saved. Part 6 is the longest part, so a proper break now helps.
+            </p>
+            <p className="text-sm sm:text-base text-[var(--sm-ink-secondary)] leading-relaxed">
+              Need longer than 90 seconds? Take as long as you like, up to 10 minutes or more. Nothing is timed until you press Continue. Please keep this tab open while you rest.
             </p>
           </div>
 
@@ -1254,10 +1277,10 @@ export const Stage5_VerbalVault: React.FC<StageProps> = ({
             </div>
             <div className="text-xs text-[var(--sm-ink-secondary)] mt-2">
               {restRemainingSec === 0
-                ? "90-second recovery complete."
+                ? "Minimum break complete."
                 : restContinueUnlocked
                   ? "Continue whenever you feel refreshed."
-                  : `Continue unlocks in ${Math.max(0, REST_UNLOCK_ELAPSED_SEC - restElapsedSec)}s (minimum recovery window)`}
+                  : `Continue unlocks in ${Math.max(0, REST_UNLOCK_ELAPSED_SEC - restElapsedSec)}s (short minimum break)`}
             </div>
           </div>
 
@@ -1269,7 +1292,7 @@ export const Stage5_VerbalVault: React.FC<StageProps> = ({
               className="inline-flex items-center gap-2 px-6 py-3 rounded-lg text-sm font-semibold bg-[var(--sm-forest)] text-[var(--sm-accent-ink)] hover:opacity-90 disabled:opacity-45 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <CheckCircle2 className="w-4 h-4" />
-              I&apos;m Refreshed — Continue to Stage 6
+              I&apos;m ready. Continue to Part 6
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>

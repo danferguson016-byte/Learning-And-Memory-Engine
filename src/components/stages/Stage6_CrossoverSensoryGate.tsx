@@ -1771,45 +1771,39 @@ export const Stage6_CrossoverSensoryGate: React.FC<StageProps> = ({
         <div className="rounded-2xl border border-[var(--sm-border)] bg-[var(--sm-card)] p-7 sm:p-9 space-y-6">
           <div className="space-y-2 border-b border-[var(--sm-border)] pb-5">
             <div className="text-xs font-mono uppercase tracking-widest text-[var(--sm-forest)]">
-              Stage 6 of 9 · ~21 Minutes + 90s Rest
+              Part 6 of 9 · about 21 minutes, plus a 90-second rest
             </div>
             <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[var(--sm-ink)]">
-              Learning Architecture Crossover & Sensory Gate
+              Learning From Different Formats
             </h1>
             <p className="text-sm sm:text-base text-[var(--sm-ink-secondary)] leading-relaxed">
-              This stage measures how you absorb, retain, and transfer unfamiliar engineered and
-              ecological systems across study formats, active learning strategies, memory hooks, and
-              sensory working-memory load.
+              This part looks at how well you learn and remember new information when it is shown in different ways (text, diagrams, tables, audio), and how background sound and a busy screen affect you.
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="rounded-xl border border-[var(--sm-border)] bg-[var(--sm-canvas)] p-4 space-y-1.5">
               <div className="text-xs font-mono uppercase tracking-wider text-[var(--sm-forest)]">
-                Phase A · 26s Cards
+                Step 1 · Study cards (26 seconds each)
               </div>
               <p className="text-sm text-[var(--sm-ink)] leading-snug">
-                Study 8 short systems per cycle across prose, diagrams, matrices, and audio-visual
-                layouts paired with distinct active prompts.
+                Study 8 short topics per round. Each one appears as text, a diagram, a table or audio, with a small task to do while you study.
               </p>
             </div>
             <div className="rounded-xl border border-[var(--sm-border)] bg-[var(--sm-canvas)] p-4 space-y-1.5">
               <div className="text-xs font-mono uppercase tracking-wider text-[var(--sm-forest)]">
-                Phase B · Sensory Gate
+                Step 2 · Math while remembering letters
               </div>
               <p className="text-sm text-[var(--sm-ink)] leading-snug">
-                Verify quick math equations (TRUE <span className="font-mono">[F]</span> / FALSE{" "}
-                <span className="font-mono">[J]</span>) while holding consonants in exact order
-                across Quiet, Pink Noise, and Visual Crowding blocks.
+                Decide if each quick math equation is true (press <span className="font-mono">F</span>) or false (press <span className="font-mono">J</span>) while you hold a set of letters in order in your head. You will do this in quiet, with background noise, and with a busy screen.
               </p>
             </div>
             <div className="rounded-xl border border-[var(--sm-border)] bg-[var(--sm-canvas)] p-4 space-y-1.5">
               <div className="text-xs font-mono uppercase tracking-wider text-[var(--sm-forest)]">
-                Phase C · 4-Step Check
+                Step 3 · Memory check (4 questions per topic)
               </div>
               <p className="text-sm text-[var(--sm-ink)] leading-snug">
-                Recall each system freely, identify its memory hook, revisit with a gentle cue, and
-                answer one applied scenario — with zero mid-test feedback.
+                For each topic: write what you remember, name the memory trick you used, try again with a small hint, then answer one practical question. You will not be told how you are doing along the way. That is on purpose.
               </p>
             </div>
           </div>
@@ -1817,15 +1811,20 @@ export const Stage6_CrossoverSensoryGate: React.FC<StageProps> = ({
           <div className="rounded-xl border border-[var(--sm-border)] bg-[var(--sm-muted)] px-5 py-4 text-sm text-[var(--sm-ink-secondary)] flex items-start gap-3">
             <Headphones className="w-5 h-5 text-[var(--sm-forest)] shrink-0 mt-0.5" />
             <div>
-              You will complete <strong>Cycle 1</strong>, pause for a{" "}
-              <strong>90-second Rest Checkpoint</strong>, and then complete{" "}
-              <strong>Cycle 2</strong>. Keep your audio output ready at your calibrated level.
+              You will do <strong>round 1</strong>, take a <strong>90-second rest</strong>, then do <strong>round 2</strong>. Keep your headphones or speakers ready.
             </div>
           </div>
 
+          <div role="note" className="rounded-lg border border-[var(--sm-sage)] px-4 py-3 text-sm text-[var(--sm-ink)]" style={{ background: "rgba(63, 122, 92, 0.10)" }}>
+            <strong className="text-[var(--sm-forest)]">Safe Pause Point.</strong> Your progress is saved. Before starting this part, feel free to take 1–2 minutes for water, the restroom, or stretching.
+          </div>
+
+          <p className="text-sm text-[var(--sm-ink-secondary)]">
+            It is completely okay if the timer runs out. Anything you have typed is saved automatically.
+          </p>
           <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
             <span className="text-xs font-mono text-[var(--sm-ink-secondary)]">
-              OA(16,5,4,2) Seed {seed} · {ttsVerified ? "TTS Verified" : "Visual Reveal Fallback"}
+              Setup #{seed} · {ttsVerified ? "Voice ready" : "On-screen text mode (voice not available)"}
             </span>
             <button
               type="button"
@@ -1837,7 +1836,7 @@ export const Stage6_CrossoverSensoryGate: React.FC<StageProps> = ({
               }}
               className="inline-flex items-center gap-2 rounded-lg bg-[var(--sm-forest)] px-6 py-3 text-sm font-semibold text-[#FBF9F5] hover:opacity-95 disabled:opacity-45 transition-opacity cursor-pointer"
             >
-              <span>{briefingArmed ? "Begin Cycle 1 Study" : "Arming Controls…"}</span>
+              <span>{"Start round 1"}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>

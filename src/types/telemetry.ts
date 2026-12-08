@@ -278,6 +278,10 @@ export interface TelemetryMeta {
   dpr: number;
   viewport_w: number;
   viewport_h: number;
+  // Optional Day-2 fields (added for the clinician copy and the overnight check-in)
+  day2_return_token?: string;
+  day2_return_url?: string;
+  day2_medication_state?: "similar" | "different" | "na" | "";
 }
 
 export interface SyncRecord {
@@ -362,20 +366,20 @@ export function createDefaultMotorBaseline(): MotorBaseline {
 
 export function createDefaultIntake(): IntakeProfile {
   return {
-    study_code: "SM-01",
-    wake_time_today: "07:00",
+    study_code: "",
+    wake_time_today: "",
     hours_awake_at_test: null,
-    sleep_hours_last_night: 7.5,
-    acute_stimulant_caffeine_today: "none",
-    acute_exercise_today: "none",
-    circadian_peak: "late_morning",
-    circadian_trough: "mid_afternoon",
-    sleep_fragmentation: "rarely",
-    sleep_inertia: "mild_15m",
-    workout_to_study_timing: "separate_blocks",
-    study_vs_exam_state_alignment: "mostly_aligned",
+    sleep_hours_last_night: null,
+    acute_stimulant_caffeine_today: "",
+    acute_exercise_today: "",
+    circadian_peak: "",
+    circadian_trough: "",
+    sleep_fragmentation: "",
+    sleep_inertia: "",
+    workout_to_study_timing: "",
+    study_vs_exam_state_alignment: "",
     primary_encoding_habits: [],
-    acoustic_preference: "quiet_room",
+    acoustic_preference: "",
     top_exam_bottlenecks: [],
   };
 }

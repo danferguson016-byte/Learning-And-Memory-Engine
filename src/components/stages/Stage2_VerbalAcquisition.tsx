@@ -403,15 +403,13 @@ export const Stage2_VerbalAcquisition: React.FC<StageProps> = ({
         <section className="rounded-xl border border-[var(--sm-border)] bg-[var(--sm-card)] p-6 sm:p-8 space-y-6">
           <div className="space-y-2">
             <div className="text-xs font-medium text-[var(--sm-sage)]">
-              Stage 2 of 9 · Verbal Episodic Acquisition · ~8.5 min
+              Part 2 of 9 · Word learning · about 8.5 minutes
             </div>
             <h1 className="font-editorial text-2xl sm:text-3xl font-semibold text-[var(--sm-ink)] leading-tight text-balance">
-              Strategic Verbal Learning &amp; Interference Encoding
+              Learning and Recalling Words
             </h1>
             <p className="text-sm sm:text-base text-[var(--sm-ink-secondary)] leading-relaxed">
-              You will study a list of 16 everyday concrete words presented one at a time, then type as many words as
-              you can recall in any order. You will complete four study-and-recall rounds on the first list, followed by
-              one round on a second list, and a brief final recall of the first list.
+              You will see 16 everyday words, one at a time. After each round, type the words you remember, in any order. You will do four rounds with the first list, one round with a second list, then one last recall of the first list.
             </p>
           </div>
 
@@ -419,12 +417,10 @@ export const Stage2_VerbalAcquisition: React.FC<StageProps> = ({
             <Clock className="w-4 h-4 text-[var(--sm-ochre)] shrink-0 mt-0.5" />
             <div className="space-y-1 text-xs sm:text-sm">
               <div className="font-semibold text-[var(--sm-ochre)]">
-                Continuous ~26-Minute Memory Retention Zone (Stages 2–5)
+                About 26 minutes with no long break (Parts 2 to 5)
               </div>
               <p className="text-[var(--sm-ink-secondary)] leading-relaxed">
-                Stages 2 through 5 run continuously without extended pauses so your 20-minute delayed retention window
-                remains standardized. A scheduled <strong>90-second Rest Checkpoint</strong> awaits right after Stage 5.
-                Please silence notifications and settle in comfortably before starting.
+                Parts 2 to 5 run back to back, so there is no long break until the <strong>90-second rest</strong> after Part 5. Before you start: silence notifications, get some water, and get comfortable.
               </p>
             </div>
           </div>
@@ -439,18 +435,20 @@ export const Stage2_VerbalAcquisition: React.FC<StageProps> = ({
             <div className="p-4 rounded-lg border border-[var(--sm-border)] bg-[var(--sm-canvas)] space-y-1">
               <div className="text-xs font-semibold text-[var(--sm-forest)]">Type &amp; Press Enter</div>
               <div className="text-xs sm:text-sm text-[var(--sm-ink-secondary)]">
-                During the 45-second recall window, type each word and press Enter. Logged words stay hidden so you rely
-                purely on memory.
+                You have 45 seconds to type the words you remember. Press Enter after each word. Words you have typed are hidden, so go by memory.
               </div>
             </div>
             <div className="p-4 rounded-lg border border-[var(--sm-border)] bg-[var(--sm-canvas)] space-y-1">
               <div className="text-xs font-semibold text-[var(--sm-forest)]">Order Is Flexible</div>
               <div className="text-xs sm:text-sm text-[var(--sm-ink-secondary)]">
-                Recall words in whatever order comes naturally—spelling slips of one letter are handled automatically.
+                Type them in any order. A one-letter spelling slip is fine.
               </div>
             </div>
           </div>
 
+          <p className="text-sm text-[var(--sm-ink-secondary)]">
+            It is completely okay if the timer runs out. Anything you have typed is saved automatically.
+          </p>
           <div className="pt-2 flex justify-end">
             <button
               type="button"
@@ -458,7 +456,7 @@ export const Stage2_VerbalAcquisition: React.FC<StageProps> = ({
               onClick={handleStartBriefing}
               className="inline-flex items-center gap-2 px-6 py-3 rounded-lg text-sm font-semibold bg-[var(--sm-forest)] text-[var(--sm-accent-ink)] hover:opacity-90 disabled:opacity-45 transition-opacity whitespace-nowrap shrink-0 cursor-pointer"
             >
-              {entryArmed ? "Begin Verbal Learning Block" : "Arming Controls..."}
+              {"Start word learning"}
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
@@ -487,7 +485,7 @@ export const Stage2_VerbalAcquisition: React.FC<StageProps> = ({
               onClick={handleContinueFromTransition}
               className="inline-flex items-center gap-2 px-6 py-3 rounded-lg text-sm font-semibold bg-[var(--sm-forest)] text-[var(--sm-accent-ink)] hover:opacity-90 disabled:opacity-45 whitespace-nowrap shrink-0 cursor-pointer"
             >
-              {transitionArmed ? currentBlock.transitionCta : "Arming Controls..."}
+              {currentBlock.transitionCta}
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>

@@ -57,7 +57,7 @@ export const Stage9_CompletionHub: React.FC<StageProps> = ({
     return encodeReturnToken({
       v: 1,
       u: payload.meta.session_uid,
-      c: payload.intake.study_code || "SM-01",
+      c: payload.intake.study_code || "NOCODE",
       s: payload.meta.counterbalance_seed,
       t: payload.meta.day1_completed_epoch_ms ?? Date.now(),
       m: Math.round(payload.meta.audio_calibrated_gain * 100),
@@ -81,6 +81,14 @@ export const Stage9_CompletionHub: React.FC<StageProps> = ({
     return url.toString();
   }, [returnToken]);
 
+  // Keep the exact Day-2 link and backup code inside payload.meta so the clinician copy always has them
+  useEffect(() => {
+    if (payload.meta.day2_return_token !== returnToken || payload.meta.day2_return_url !== returnLink) {
+      onUpdateMeta?.({ day2_return_token: returnToken, day2_return_url: returnLink });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [returnToken, returnLink]);
+
   const byteStats = useMemo(() => getTelemetryByteSizes(payload), [payload]);
 
   const csvPreviewText = useMemo(() => {
@@ -94,6 +102,10 @@ export const Stage9_CompletionHub: React.FC<StageProps> = ({
   }, [coachMode, payload]);
 
   const runSequentialSync = async () => {
+    const payloadForUpload = {
+      ...payload,
+      meta: { ...payload.meta, day2_return_token: returnToken, day2_return_url: returnLink },
+    };
     if (payload.meta.is_synthetic_simulation) {
       setSyncStatus("suppressed_synthetic");
       return;
@@ -101,7 +113,7 @@ export const Stage9_CompletionHub: React.FC<StageProps> = ({
     setSyncStatus("syncing");
     setSyncError("");
 
-    const outcome = await syncPayloadToDataPipe(payload, experimentId, "day1");
+    const outcome = await syncPayloadToDataPipe(payloadForUpload, experimentId, "day1");
     if (outcome.ok) {
       onUpdateSyncRecord?.({
         jsonFilename: outcome.jsonFilename,
@@ -171,13 +183,10 @@ export const Stage9_CompletionHub: React.FC<StageProps> = ({
               Day-1 Assessment Complete · Signature Minds
             </div>
             <h1 className="font-editorial text-2xl sm:text-3xl font-semibold text-[var(--sm-ink)] leading-tight text-balance">
-              Thank You for Completing the Day-1 Cognitive Architecture Battery
+              Today’s session is done. Nice work.
             </h1>
             <p className="text-sm sm:text-base text-[var(--sm-ink-secondary)] leading-relaxed max-w-3xl">
-              You gave sustained, focused effort across every stage of today&apos;s session. Your raw
-              response record has been packaged securely for Dr. Daniel M. Ferguson&apos;s comprehensive
-              functional review — individual scores are deliberately held back here so your upcoming
-              24-hour overnight consolidation check remains completely uncontaminated.
+              Your answers have been packaged for Dr. Daniel M. Ferguson’s review. Scores are not shown here on purpose, so tomorrow’s follow-up stays fair.
             </p>
           </div>
         </div>
@@ -187,7 +196,7 @@ export const Stage9_CompletionHub: React.FC<StageProps> = ({
           {syncStatus === "syncing" && (
             <div className="flex items-center gap-2.5 text-sm text-[var(--sm-ink-secondary)]">
               <RefreshCw className="w-4 h-4 animate-spin text-[var(--sm-forest)]" />
-              <span>Synchronizing your encrypted session files sequentially to the Signature Minds archive...</span>
+              <span>Saving your session to the Signature Minds archive. Please keep this page open while this finishes.</span>
             </div>
           )}
 
@@ -294,15 +303,74 @@ export const Stage9_CompletionHub: React.FC<StageProps> = ({
           <div className="space-y-1">
             <h2 className="font-editorial text-xl font-semibold text-[var(--sm-ink)] flex items-center gap-2">
               <KeyRound className="w-5 h-5 text-[var(--sm-forest)]" />
-              Your 24-Hour Post-Sleep Return Link &amp; Resume Code
+              Your link for tomorrow’s follow-up (about 6 minutes)
             </h2>
             <p className="text-sm text-[var(--sm-ink-secondary)]">
-              After a full night of sleep (~24 hours from now), open this link or paste the checksummed
-              resume code on Stage 0 to jump directly into the 12-minute Stage 10 Consolidation Vault.
+              Tomorrow, about 24 hours from now and after a full night of sleep, open this link to do a short follow-up of about 6 minutes. Add it to your calendar now so you do not have to remember it. If the link does not work, paste your backup code on the first screen.
             </p>
+            <div className="pt-2 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  try {
+                    const pad = (n: number) => String(n).padStart(2, "0");
+                    const fmt = (d: Date) => `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}00Z`;
+                    const start = new Date(Date.now() + 24 * 60 * 60 * 1000);
+                    const end = new Date(start.getTime() + 15 * 60 * 1000);
+                    const fold = (line: string) => line.match(/.{1,70}/g)?.join("\r\n ") ?? line;
+                    const ics = [
+                      "BEGIN:VCALENDAR",
+                      "VERSION:2.0",
+                      "PRODID:-//Signature Minds//Day 2 Reminder//EN",
+                      "BEGIN:VEVENT",
+                      `UID:sm-day2-${Date.now()}@signatureminds`,
+                      `DTSTAMP:${fmt(new Date())}`,
+                      `DTSTART:${fmt(start)}`,
+                      `DTEND:${fmt(end)}`,
+                      "SUMMARY:Signature Minds - your 6-minute Day 2 follow-up",
+                      fold(`DESCRIPTION:Open this link to start your Day 2 follow-up: ${returnLink}\\nBackup code if the link is lost: ${returnToken}`),
+                      fold(`URL:${returnLink}`),
+                      "BEGIN:VALARM",
+                      "TRIGGER:-PT60M",
+                      "ACTION:DISPLAY",
+                      "DESCRIPTION:Your Day 2 follow-up starts in 1 hour",
+                      "END:VALARM",
+                      "BEGIN:VALARM",
+                      "TRIGGER:PT0M",
+                      "ACTION:DISPLAY",
+                      "DESCRIPTION:Time for your Day 2 follow-up",
+                      "END:VALARM",
+                      "END:VEVENT",
+                      "END:VCALENDAR",
+                    ].join("\r\n");
+                    const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = "signature-minds-day2-reminder.ics";
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    setTimeout(() => URL.revokeObjectURL(url), 1000);
+                  } catch {
+                    // Download blocked: the link and backup code below still work.
+                  }
+                }}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold bg-[var(--sm-forest)] text-[var(--sm-accent-ink)] hover:opacity-90 cursor-pointer"
+              >
+                Add tomorrow’s follow-up to my calendar
+              </button>
+              <button
+                type="button"
+                onClick={() => safeCopy(returnLink, "link")}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold border border-[var(--sm-border)] bg-[var(--sm-card)] text-[var(--sm-ink)]"
+              >
+                <Copy className="w-4 h-4" />
+                {copiedType === "link" ? "Copied. Paste it into a text or email to yourself" : "Copy return link to text / email myself"}
+              </button>
+            </div>
           </div>
 
-          {onJumpToStage && (
+          {onJumpToStage && coachMode && (
             <button
               type="button"
               onClick={() => onJumpToStage(10)}
@@ -316,7 +384,7 @@ export const Stage9_CompletionHub: React.FC<StageProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div className="p-4 rounded-lg border border-[var(--sm-border)] bg-[var(--sm-canvas)] space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-[var(--sm-ink)]">Direct Day-2 Return URL</span>
+              <span className="text-xs font-semibold text-[var(--sm-ink)]">Your link</span>
               <button
                 type="button"
                 onClick={() => safeCopy(returnLink, "link")}
@@ -334,7 +402,7 @@ export const Stage9_CompletionHub: React.FC<StageProps> = ({
           <div className="p-4 rounded-lg border border-[var(--sm-border)] bg-[var(--sm-canvas)] space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-[var(--sm-ink)]">
-                Checksummed Resume Code (16-bit FNV-1a)
+                Backup code
               </span>
               <button
                 type="button"

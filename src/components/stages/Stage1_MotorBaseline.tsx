@@ -24,7 +24,7 @@ import { ArrowRight, CheckCircle2, Crosshair, Keyboard } from "lucide-react";
 
 const CENTER_X = 440;
 const CENTER_Y = 260;
-const HOME_RADIUS_PX = 12;
+const HOME_RADIUS_PX = 16;
 const MAX_REQUEUES = 12;
 
 export const TYPING_COVARIATE_PASSAGE =
@@ -562,14 +562,13 @@ export const Stage1_MotorBaseline: React.FC<StageProps> = ({
         <section className="rounded-xl border border-[var(--sm-border)] bg-[var(--sm-card)] p-6 sm:p-8 space-y-6 max-w-3xl mx-auto">
           <div className="space-y-2">
             <div className="text-xs font-medium text-[var(--sm-sage)]">
-              Stage 1 · Part 1A of 2 · Motor Pointing Calibration
+              Part 1 · Pointing warm-up · about 90 seconds
             </div>
             <h1 className="font-editorial text-2xl sm:text-3xl font-semibold text-[var(--sm-ink)]">
-              Precision Pointing Baseline (40 Trials)
+              Pointing warm-up
             </h1>
             <p className="text-sm sm:text-base text-[var(--sm-ink-secondary)] leading-relaxed">
-              This brief calibration measures your natural pointer speed and trajectory so later cognitive
-              tasks separate pure decision time from motor movement time.
+              This shows us how quickly you naturally move your mouse or trackpad, so later we can tell thinking time apart from hand-movement time. It is 40 quick clicks.
             </p>
           </div>
 
@@ -594,6 +593,9 @@ export const Stage1_MotorBaseline: React.FC<StageProps> = ({
             </div>
           </div>
 
+          <div role="note" className="rounded-lg border border-[var(--sm-sage)] px-4 py-3 text-sm text-[var(--sm-ink)]" style={{ background: "rgba(63, 122, 92, 0.10)" }}>
+            <strong className="text-[var(--sm-forest)]">Safe Pause Point.</strong> Your progress is saved. Before starting this part, feel free to take 1–2 minutes for water, the restroom, or stretching.
+          </div>
           <div className="pt-2 flex justify-end">
             <button
               type="button"
@@ -602,7 +604,7 @@ export const Stage1_MotorBaseline: React.FC<StageProps> = ({
               className="inline-flex items-center gap-2 px-6 py-3 rounded-lg text-sm font-semibold bg-[var(--sm-forest)] text-[var(--sm-accent-ink)] hover:opacity-90 disabled:opacity-45 cursor-pointer"
             >
               <Crosshair className="w-4 h-4" />
-              {armed ? "Start 40-Trial Pointing Calibration" : "Arming Controls..."}
+              {"Start pointing warm-up"}
             </button>
           </div>
         </section>
@@ -664,10 +666,10 @@ export const Stage1_MotorBaseline: React.FC<StageProps> = ({
         <section className="rounded-xl border border-[var(--sm-border)] bg-[var(--sm-card)] p-6 sm:p-8 space-y-6 max-w-3xl mx-auto">
           <div className="space-y-2">
             <div className="text-xs font-medium text-[var(--sm-sage)]">
-              Stage 1 · Part 1B of 2 · Keyboard Fluency Baseline
+              Part 1 · Typing warm-up · about 20 seconds
             </div>
             <h2 className="font-editorial text-2xl sm:text-3xl font-semibold text-[var(--sm-ink)]">
-              18-Second Typing Pace Calibration
+              Typing warm-up (18 seconds)
             </h2>
             <p className="text-sm sm:text-base text-[var(--sm-ink-secondary)] leading-relaxed">
               Next, copy a short lowercase sentence at your natural, comfortable typing pace. The 18-second timer
@@ -676,6 +678,12 @@ export const Stage1_MotorBaseline: React.FC<StageProps> = ({
             </p>
           </div>
 
+          <p className="text-sm text-[var(--sm-ink)]">
+            Nobody is expected to finish the whole sentence in 18 seconds. Just type at a comfortable, everyday pace.
+          </p>
+          <p className="text-sm text-[var(--sm-ink-secondary)]">
+            It is completely okay if the timer runs out. Anything you have typed is saved automatically.
+          </p>
           <div className="pt-2 flex justify-end">
             <button
               type="button"
@@ -683,7 +691,7 @@ export const Stage1_MotorBaseline: React.FC<StageProps> = ({
               className="inline-flex items-center gap-2 px-6 py-3 rounded-lg text-sm font-semibold bg-[var(--sm-forest)] text-[var(--sm-accent-ink)] hover:opacity-90 cursor-pointer"
             >
               <Keyboard className="w-4 h-4" />
-              Begin Typing Calibration
+              Start typing warm-up
             </button>
           </div>
         </section>

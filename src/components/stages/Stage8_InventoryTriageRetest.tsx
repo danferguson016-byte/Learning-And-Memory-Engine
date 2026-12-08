@@ -1055,47 +1055,50 @@ export const Stage8_InventoryTriageRetest: React.FC<StageProps> = ({
           <div className="rounded-2xl border border-[var(--sm-border)] bg-[var(--sm-card)] p-7 sm:p-9 space-y-6">
             <div className="space-y-2 border-b border-[var(--sm-border)] pb-5">
               <div className="text-xs font-mono uppercase tracking-widest text-[var(--sm-forest)]">
-                Stage 8 of 9 · Final Day-1 Block (~8.5 Minutes)
+                Part 8 of 9 · last part for today · about 8.5 minutes
               </div>
               <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[var(--sm-ink)]">
-                Self-Regulation Profile, Revision Triage & Qualifier Check
+                How You Study, What to Review First, and a Final Check
               </h1>
               <p className="text-sm sm:text-base text-[var(--sm-ink-secondary)] leading-relaxed">
-                This final Day-1 stage pairs a 60-item study-architecture inventory with a rapid
-                45-second revision prioritization decision and a brief 8-item follow-up check.
+                This is the last part for today. You will answer 60 statements about how you study, choose what you would review first (45 seconds), then finish with 8 short questions.
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="rounded-xl border border-[var(--sm-border)] bg-[var(--sm-canvas)] p-4 space-y-1.5">
                 <div className="text-xs font-mono uppercase tracking-wider text-[var(--sm-forest)]">
-                  Part 8A · 60 Items
+                  8A · 60 statements
                 </div>
                 <p className="text-sm text-[var(--sm-ink)] leading-snug">
-                  Rate your real study habits across 6 brief pages (10 items each) from Strongly
-                  Disagree to Strongly Agree.
+                  Rate how true each statement is for you, from Strongly Disagree to Strongly Agree. 6 short pages, 10 statements each. Go with your first instinct.
                 </p>
               </div>
               <div className="rounded-xl border border-[var(--sm-border)] bg-[var(--sm-canvas)] p-4 space-y-1.5">
                 <div className="text-xs font-mono uppercase tracking-wider text-[var(--sm-forest)]">
-                  Part 8B · 45s Triage
+                  8B · Choose what to review (45 seconds)
                 </div>
                 <p className="text-sm text-[var(--sm-ink)] leading-snug">
-                  Pick the 4 Stage-6 systems you would prioritize first if given limited study time
-                  before a tomorrow exam.
+                  Pick the 4 topics from Part 6 you would review first if you had very little time before tomorrow’s exam. You have 45 seconds.
                 </p>
               </div>
               <div className="rounded-xl border border-[var(--sm-border)] bg-[var(--sm-canvas)] p-4 space-y-1.5">
                 <div className="text-xs font-mono uppercase tracking-wider text-[var(--sm-forest)]">
-                  Part 8C · 8-Item Check
+                  8C · 8 final questions
                 </div>
                 <p className="text-sm text-[var(--sm-ink)] leading-snug">
-                  Apply qualifier reasoning to 8 untimed scenarios with newly shuffled answer
-                  layouts.
+                  Answer 8 questions with no time limit. The answer choices are in a new order.
                 </p>
               </div>
             </div>
 
+            <div role="note" className="rounded-lg border border-[var(--sm-sage)] px-4 py-3 text-sm text-[var(--sm-ink)]" style={{ background: "rgba(63, 122, 92, 0.10)" }}>
+              <strong className="text-[var(--sm-forest)]">Safe Pause Point.</strong> Your progress is saved. Before starting this part, feel free to take 1–2 minutes for water, the restroom, or stretching.
+            </div>
+
+            <p className="text-sm text-[var(--sm-ink-secondary)]">
+              It is completely okay if the timer runs out. Anything you have typed is saved automatically.
+            </p>
             <div className="flex justify-end pt-2">
               <button
                 type="button"
@@ -1106,7 +1109,7 @@ export const Stage8_InventoryTriageRetest: React.FC<StageProps> = ({
                 }}
                 className="inline-flex items-center gap-2 rounded-lg bg-[var(--sm-forest)] px-6 py-3 text-sm font-semibold text-[#FBF9F5] hover:opacity-95 disabled:opacity-45 cursor-pointer"
               >
-                <span>{briefingArmed ? "Begin Part 8A Inventory" : "Arming Controls…"}</span>
+                <span>{"Start the 60 statements"}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>

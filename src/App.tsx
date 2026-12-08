@@ -3,6 +3,7 @@ import {
   DATAPIPE_ID_STORAGE_KEY,
   DEFAULT_DATAPIPE_EXPERIMENT_ID,
   getStageById,
+  STAGES,
   STORAGE_KEY,
   THEME_STORAGE_KEY,
 } from "./config";
@@ -432,6 +433,15 @@ function BatteryAppShell() {
 
   const stageDef = getStageById(currentStage);
 
+  const day1Stages = STAGES.filter((s) => s.day === 1 && s.id <= 9);
+  const minsAfterThisPart =
+    currentStage >= 10
+      ? 0
+      : Math.round(day1Stages.filter((s) => s.id > currentStage).reduce((sum, s) => sum + s.durationMin, 0));
+  const progressPct = currentStage >= 10 ? 100 : Math.round((currentStage / 9) * 100);
+  const progressLabel =
+    currentStage >= 10 ? "Day 2 follow-up" : currentStage === 0 ? "Setup" : `Part ${currentStage} of 9`;
+
   const stageProps = {
     payload,
     onSaveStageTrials: handleSaveStageTrials,
@@ -482,13 +492,15 @@ function BatteryAppShell() {
         />
       )}
 
+      <a href="#sm-main" className="sm-skip">Skip to the main content</a>
+
       {/* Editorial Signature Minds Header */}
       <header className="border-b border-[var(--sm-border)] bg-[var(--sm-card)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-6">
           <BrandMedallion />
 
           <div className="flex items-center gap-4 shrink-0">
-            <div className="hidden md:flex items-center gap-2 text-xs text-[var(--sm-ink-secondary)] font-mono tabular-nums whitespace-nowrap">
+            <div className="hidden">
               <span>{stageDef.shortLabel}</span>
               <span aria-hidden="true">·</span>
               <span>
@@ -501,19 +513,17 @@ function BatteryAppShell() {
             <button
               type="button"
               onClick={() => setDarkMode((d) => !d)}
-              aria-label={darkMode ? "Switch to Archival Parchment light theme" : "Switch to Dark Forest dark theme"}
-              title={darkMode ? "Switch to Archival Parchment" : "Switch to Dark Forest"}
+              aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"}
+              title={darkMode ? "Switch to light mode" : "Switch to dark mode"}
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium border border-[var(--sm-border)] bg-[var(--sm-canvas)] text-[var(--sm-ink)] hover:bg-[var(--sm-muted)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               {darkMode ? (
                 <>
-                  <Sun className="w-3.5 h-3.5 text-[var(--sm-ochre)]" />
-                  Parchment
+                  <Sun className="w-3.5 h-3.5 text-[var(--sm-ochre)]" /> Light mode
                 </>
               ) : (
                 <>
-                  <Moon className="w-3.5 h-3.5 text-[var(--sm-forest)]" />
-                  Dark Forest
+                  <Moon className="w-3.5 h-3.5 text-[var(--sm-forest)]" /> Dark mode
                 </>
               )}
             </button>
@@ -521,8 +531,21 @@ function BatteryAppShell() {
         </div>
       </header>
 
+      {/* Always-visible progress: where you are and roughly how much is left */}
+      <div className="sm-progress-band" role="group" aria-label="Session progress">
+        <div className="sm-progress-inner">
+          <p className="sm-progress-label">
+            <strong>{progressLabel}</strong>
+            {currentStage < 9 ? <span> · about {minsAfterThisPart} min left after this part</span> : null}
+          </p>
+          <div className="sm-progress-track" aria-hidden="true">
+            <div className="sm-progress-fill" style={{ width: `${progressPct}%` }} />
+          </div>
+        </div>
+      </div>
+
       {/* Main Stage Viewport */}
-      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
+      <main id="sm-main" tabIndex={-1} className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
         {renderActiveStage()}
       </main>
 

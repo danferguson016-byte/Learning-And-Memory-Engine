@@ -45,7 +45,7 @@ export const StageStub: React.FC<StageStubProps> = ({
           followupCsvFilename: outcome.csvFilename,
         });
         setDay2SyncState("done");
-        setDay2SyncMsg("24-Hour Vault telemetry synchronized.");
+        setDay2SyncMsg("Your follow-up has been saved.");
       } else {
         setDay2SyncState("error");
         setDay2SyncMsg(outcome.error || "Day-2 sync deferred.");
@@ -86,8 +86,7 @@ export const StageStub: React.FC<StageStubProps> = ({
                 Continuous CVLT Retention Zone (Stages 2–5)
               </div>
               <p className="text-[var(--sm-ink-secondary)] leading-relaxed">
-                Proceed smoothly without extended breaks between Stages 2 and 5 so the 20-minute delayed
-                retrieval interval remains experimentally standardized.
+                Please keep going without a long break between Parts 2 and 5. This keeps the 20-minute memory check consistent for everyone.
               </p>
             </div>
           </div>
@@ -103,8 +102,8 @@ export const StageStub: React.FC<StageStubProps> = ({
               </div>
               <p className="text-[var(--sm-ink-secondary)] leading-relaxed">
                 {stage.midStageRestCheckpoint
-                  ? "This stage includes a built-in 90-second cognitive recovery pause between untimed and time-pressured reasoning blocks."
-                  : "Completing this stage closes the Continuous CVLT Retention Zone and unlocks a scheduled 90-second Rest Checkpoint before Stage 6."}
+                  ? "A built-in 90-second rest is included in this part."
+                  : "After this part you get a 90-second rest before Part 6."}
               </p>
             </div>
           </div>
@@ -197,13 +196,11 @@ export const StageStub: React.FC<StageStubProps> = ({
             onClick={isStage10 ? handleCompleteStage10 : onCompleteStage}
             className="inline-flex items-center gap-2 px-6 py-3 rounded-lg text-sm font-semibold bg-[var(--sm-forest)] text-[var(--sm-accent-ink)] hover:opacity-90 disabled:opacity-45 transition-opacity whitespace-nowrap shrink-0 cursor-pointer"
           >
-            {!armed
-              ? "Arming Controls..."
-              : isStage10
-                ? day2SyncState === "syncing"
-                  ? "Synchronizing Day-2 Vault..."
-                  : "Complete Day-2 Vault & Return to Hub"
-                : `Continue to Stage ${stage.id + 1}`}
+            {isStage10
+              ? day2SyncState === "syncing"
+                ? "Synchronizing Day-2 Vault..."
+                : "Complete Day-2 Vault & Return to Hub"
+              : `Continue to Stage ${stage.id + 1}`}
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>

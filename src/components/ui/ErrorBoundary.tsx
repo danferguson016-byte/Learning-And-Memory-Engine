@@ -41,28 +41,31 @@ export class ErrorBoundary extends React.Component<
         <div className="min-h-screen flex items-center justify-center p-6 bg-[var(--sm-canvas)] text-[var(--sm-ink)]">
           <div className="max-w-lg w-full rounded-xl border border-[var(--sm-border)] bg-[var(--sm-card)] p-8 space-y-5">
             <h1 className="font-editorial text-2xl font-semibold text-[var(--sm-terracotta)]">
-              Session Recovery Required
+              Something went wrong. It was not your fault.
             </h1>
             <p className="text-sm text-[var(--sm-ink-secondary)] leading-relaxed">
-              The assessment encountered an unexpected state error and paused to protect your browser session.
+              The page hit a problem and stopped. Choose “Reload and keep my progress” first. It does not erase anything.
             </p>
-            <div className="rounded-lg border border-[var(--sm-border)] bg-[var(--sm-muted)] p-3 font-mono text-xs text-[var(--sm-ink)] break-words">
-              {this.state.errorMessage}
-            </div>
+            <details className="sm-details">
+              <summary>Technical details (for the researcher)</summary>
+              <div className="rounded-lg border border-[var(--sm-border)] bg-[var(--sm-muted)] p-3 font-mono text-xs text-[var(--sm-ink)] break-words">
+                {this.state.errorMessage}
+              </div>
+            </details>
             <div className="flex flex-wrap gap-3 pt-2">
               <button
                 type="button"
-                onClick={this.handleClearAndReload}
+                onClick={() => window.location.reload()}
                 className="px-4 py-2.5 rounded-lg text-sm font-medium bg-[var(--sm-forest)] text-[var(--sm-accent-ink)] hover:opacity-90 transition-opacity cursor-pointer"
               >
-                Clear Cached Session &amp; Reload
+                Reload and keep my progress
               </button>
               <button
                 type="button"
-                onClick={() => window.location.reload()}
+                onClick={this.handleClearAndReload}
                 className="px-4 py-2.5 rounded-lg text-sm font-medium border border-[var(--sm-border)] bg-[var(--sm-card)] text-[var(--sm-ink)] hover:bg-[var(--sm-muted)] transition-colors cursor-pointer"
               >
-                Reload Without Clearing
+                Start over (erases my saved progress)
               </button>
             </div>
           </div>

@@ -127,6 +127,9 @@ export const Stage10_PostSleepVault: React.FC<StageProps> = ({
   const [sleepAwakenings, setSleepAwakenings] = useState<number>(
     payload.meta.sleep_awakenings_day2 ?? 1
   );
+  const [medState, setMedState] = useState<"similar" | "different" | "na" | "">(
+    payload.meta.day2_medication_state ?? ""
+  );
   const urlTokenCheckedRef = useRef(false);
 
   // Auto-decode URL ?return=<token> once on mount
@@ -495,7 +498,7 @@ export const Stage10_PostSleepVault: React.FC<StageProps> = ({
       retention_lag_min: Math.round(elapsedHoursSinceDay1 * 60),
       is_retest: true,
       tier1_score_0_3: Number(day2Overall.toFixed(3)),
-      extra_json: JSON.stringify(summaryObj),
+      extra_json: JSON.stringify({ ...summaryObj, day2_medication_state: medState || "not_answered" }),
     };
 
     onSaveStageTrials(10, "DAY2_CROSSOVER_RECALL", day2SysRows);
@@ -504,6 +507,7 @@ export const Stage10_PostSleepVault: React.FC<StageProps> = ({
       followup_24h_completed_epoch_ms: Date.now(),
       sleep_hours_before_day2: sleepHours,
       sleep_awakenings_day2: sleepAwakenings,
+      day2_medication_state: medState,
     });
 
     setPhase("STEP_10_3_SYNC");
@@ -689,6 +693,7 @@ export const Stage10_PostSleepVault: React.FC<StageProps> = ({
       onUpdateMeta?.({
         sleep_hours_before_day2: sleepHours,
         sleep_awakenings_day2: sleepAwakenings,
+      day2_medication_state: medState,
       });
       setPhase("STEP_10_1_CVLT_INTRO");
       return;
@@ -735,6 +740,7 @@ export const Stage10_PostSleepVault: React.FC<StageProps> = ({
       onUpdateMeta?.({
         sleep_hours_before_day2: sleepHours,
         sleep_awakenings_day2: sleepAwakenings,
+      day2_medication_state: medState,
       });
       setPhase("STEP_10_1_CVLT_INTRO");
       return;
@@ -801,14 +807,13 @@ export const Stage10_PostSleepVault: React.FC<StageProps> = ({
           <div className="rounded-2xl border border-[var(--sm-border)] bg-[var(--sm-card)] p-7 sm:p-9 space-y-6">
             <div className="space-y-2 border-b border-[var(--sm-border)] pb-5">
               <div className="text-xs font-mono uppercase tracking-widest text-[var(--sm-forest)]">
-                Stage 10 · 24-Hour Post-Sleep Consolidation Vault (~5.5 Minutes)
+                Day 2 follow-up · about 6 minutes
               </div>
               <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[var(--sm-ink)]">
                 Welcome Back for Your 24-Hour Follow-Up
               </h1>
               <p className="text-sm sm:text-base text-[var(--sm-ink-secondary)] leading-relaxed">
-                This brief post-sleep session measures how much of yesterday&apos;s verbal list and
-                16 systems consolidated overnight without any re-studying.
+                This short follow-up checks how much you remember from yesterday’s word list and the 16 topics. Please do not review anything first.
               </p>
             </div>
 
@@ -880,7 +885,7 @@ export const Stage10_PostSleepVault: React.FC<StageProps> = ({
             <div className="rounded-xl border border-[var(--sm-border)] bg-[var(--sm-canvas)] p-5 space-y-5">
               <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[var(--sm-forest)] font-semibold">
                 <Moon className="w-4 h-4" />
-                <span>Step 10.0 · Overnight Sleep Log</span>
+                <span>Step 1 · How you slept</span>
               </div>
 
               <div className="space-y-2">
@@ -911,7 +916,7 @@ export const Stage10_PostSleepVault: React.FC<StageProps> = ({
 
               <div className="space-y-2">
                 <div className="text-sm font-medium text-[var(--sm-ink)]">
-                  Noticeable nighttime awakenings
+                  Times you woke up in the night
                 </div>
                 <div className="grid grid-cols-6 gap-2">
                   {[0, 1, 2, 3, 4, 5].map((cnt) => (
@@ -930,6 +935,32 @@ export const Stage10_PostSleepVault: React.FC<StageProps> = ({
                   ))}
                 </div>
               </div>
+
+              <div className="space-y-2">
+                <div className="text-sm font-medium text-[var(--sm-ink)]">
+                  {"Compared with yesterday's session, how is your medication / caffeine state right now?"}
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  {([
+                    ["similar", "Similar to yesterday"],
+                    ["different", "Different today (e.g., unmedicated or different dose)"],
+                    ["na", "Not applicable / Prefer not to say"],
+                  ] as const).map(([val, label]) => (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() => setMedState(val)}
+                      className={`rounded-lg border px-3 py-3 text-left text-sm font-medium transition-colors cursor-pointer ${
+                        medState === val
+                          ? "border-[var(--sm-forest)] bg-[var(--sm-forest)] text-[#FBF9F5]"
+                          : "border-[var(--sm-border)] bg-[var(--sm-card)] text-[var(--sm-ink)] hover:border-[var(--sm-forest)]"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
 
             <div className="flex justify-end pt-1">
@@ -940,12 +971,13 @@ export const Stage10_PostSleepVault: React.FC<StageProps> = ({
                   onUpdateMeta?.({
                     sleep_hours_before_day2: sleepHours,
                     sleep_awakenings_day2: sleepAwakenings,
+                    day2_medication_state: medState,
                   });
                   setPhase("STEP_10_1_CVLT_INTRO");
                 }}
                 className="inline-flex items-center gap-2 rounded-lg bg-[var(--sm-forest)] px-6 py-3 text-sm font-semibold text-[#FBF9F5] hover:opacity-95 disabled:opacity-45 cursor-pointer"
               >
-                <span>{armingReady ? "Begin Step 10.1 Verbal Recall" : "Arming Controls…"}</span>
+                <span>{"Start word recall"}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>
@@ -961,7 +993,7 @@ export const Stage10_PostSleepVault: React.FC<StageProps> = ({
           <div className="rounded-2xl border border-[var(--sm-border)] bg-[var(--sm-card)] p-7 sm:p-9 space-y-6">
             <div className="space-y-2 border-b border-[var(--sm-border)] pb-4">
               <div className="text-xs font-mono uppercase tracking-widest text-[var(--sm-forest)]">
-                Step 10.1 · 24-Hour Delayed Free Recall (45 Seconds)
+                Step 2 · Word recall (45 seconds)
               </div>
               <h2 className="font-serif text-2xl font-bold text-[var(--sm-ink)]">
                 Yesterday&apos;s First Word List (List A)
@@ -1008,7 +1040,7 @@ export const Stage10_PostSleepVault: React.FC<StageProps> = ({
 
             <div className="px-6 py-4 border-b border-[var(--sm-border)] flex items-center justify-between">
               <span className="text-xs font-mono uppercase tracking-wider text-[var(--sm-forest)] font-semibold">
-                Step 10.1 · 24-Hour List A Free Recall
+                Step 2 · Word recall
               </span>
               <div className="flex items-center gap-1.5 font-mono tabular-nums text-sm font-bold text-[var(--sm-ink)]">
                 <Clock className="w-4 h-4 text-[var(--sm-forest)]" />
@@ -1094,7 +1126,7 @@ export const Stage10_PostSleepVault: React.FC<StageProps> = ({
           <div className="rounded-2xl border border-[var(--sm-border)] bg-[var(--sm-card)] p-7 sm:p-9 space-y-6">
             <div className="space-y-2 border-b border-[var(--sm-border)] pb-4">
               <div className="text-xs font-mono uppercase tracking-widest text-[var(--sm-forest)]">
-                Step 10.2 · 24-Hour Uncued System Recall (16 Systems)
+                Step 3 · Recall the 16 topics
               </div>
               <h2 className="font-serif text-2xl font-bold text-[var(--sm-ink)]">
                 Overnight Retention of Yesterday&apos;s 16 Systems
@@ -1118,7 +1150,7 @@ export const Stage10_PostSleepVault: React.FC<StageProps> = ({
                 }}
                 className="inline-flex items-center gap-2 rounded-lg bg-[var(--sm-forest)] px-6 py-3 text-sm font-semibold text-[#FBF9F5] hover:opacity-95 cursor-pointer"
               >
-                <span>Begin 16-System Recall</span>
+                <span>Start topic recall</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>
@@ -1144,7 +1176,7 @@ export const Stage10_PostSleepVault: React.FC<StageProps> = ({
 
             <div className="px-6 py-4 border-b border-[var(--sm-border)] flex items-center justify-between">
               <span className="text-xs font-mono uppercase tracking-wider text-[var(--sm-forest)] font-semibold">
-                Step 10.2 · 24-Hour Uncued Recall · System {sysIdx + 1} of 16
+                Step 3 · Topic {sysIdx + 1} of 16
               </span>
               <span className="text-xs font-mono text-[var(--sm-ink-secondary)]">
                 Zero feedback

@@ -392,7 +392,7 @@ export interface GlyphExemplarParams {
   u: number;
   v: number;
   globalRotationRad: number;
-  nuisanceTicks: 5 | 6 | 7;
+  nuisanceTicks: 0 | 5 | 6 | 7;
   isEffortAnchor: boolean;
 }
 
@@ -403,7 +403,7 @@ export interface GlyphStudyTrial extends GlyphExemplarParams {
 }
 
 export interface GlyphTransferTrial extends GlyphExemplarParams {
-  transferIndex: number; // 1..22
+  transferIndex: number; // 1..18
 }
 
 export interface GlyphInductionSchedule {
@@ -520,8 +520,8 @@ export function buildGlyphInductionSchedule(seed: number): GlyphInductionSchedul
       siblingFamilyId: FAMILY_SIBLING[familyId],
       u: Number(u.toFixed(4)),
       v: Number(v.toFixed(4)),
-      globalRotationRad: isEffortAnchor ? 0 : Number((rng() * Math.PI * 2).toFixed(4)),
-      nuisanceTicks,
+      globalRotationRad: 0, // upright: no random rotation
+      nuisanceTicks: 0, // no decoy outer ticks
       isEffortAnchor,
     };
   };
@@ -595,12 +595,12 @@ export function buildGlyphInductionSchedule(seed: number): GlyphInductionSchedul
     })),
   ];
 
-  // 22 Zero-Feedback Transfer trials: 20 Novel (5 per family) + 2 Effort Anchors (0.0 noise)
+  // 18 Zero-Feedback Transfer trials: 16 Novel (4 per family) + 2 Effort Anchors (0.0 noise)
   const rawTransfer: GlyphExemplarParams[] = [
-    ...Array.from({ length: 5 }, (_, k) => sampleExemplar("B1", `TRF_N_${k + 1}`, false)),
-    ...Array.from({ length: 5 }, (_, k) => sampleExemplar("B2", `TRF_N_${k + 1}`, false)),
-    ...Array.from({ length: 5 }, (_, k) => sampleExemplar("I1", `TRF_N_${k + 1}`, false)),
-    ...Array.from({ length: 5 }, (_, k) => sampleExemplar("I2", `TRF_N_${k + 1}`, false)),
+    ...Array.from({ length: 4 }, (_, k) => sampleExemplar("B1", `TRF_N_${k + 1}`, false)),
+    ...Array.from({ length: 4 }, (_, k) => sampleExemplar("B2", `TRF_N_${k + 1}`, false)),
+    ...Array.from({ length: 4 }, (_, k) => sampleExemplar("I1", `TRF_N_${k + 1}`, false)),
+    ...Array.from({ length: 4 }, (_, k) => sampleExemplar("I2", `TRF_N_${k + 1}`, false)),
     sampleExemplar(seed % 2 === 0 ? "B1" : "B2", "TRF_ANCHOR_B", true),
     sampleExemplar(seed % 2 === 0 ? "I1" : "I2", "TRF_ANCHOR_I", true),
   ];
@@ -635,7 +635,7 @@ export function drawAstroidOrbitalGlyph(
   cx: number,
   cy: number,
   radius: number,
-  params: { u: number; v: number; globalRotationRad: number; nuisanceTicks: 5 | 6 | 7 },
+  params: { u: number; v: number; globalRotationRad: number; nuisanceTicks: 0 | 5 | 6 | 7 },
   palette: { stroke: string; accent: string; muted: string; fill: string }
 ): void {
   const uNorm = Math.max(-1.4, Math.min(1.4, params.u));

@@ -276,7 +276,7 @@ export const Stage7_ReadingDecisionForensics: React.FC<StageProps> = ({
   const handleLeavePara = (idx: number) => {
     if (activeParaRef.current.idx === idx) {
       commitActiveParaDwell(performance.now());
-      setHoveredParaIdx(null);
+      // Sticky focus: the paragraph stays sharp until the pointer enters a different one
     }
   };
 
@@ -296,7 +296,7 @@ export const Stage7_ReadingDecisionForensics: React.FC<StageProps> = ({
       setReadingElapsedSec(Math.floor((performance.now() - readingStartPerfRef.current) / 1000));
     }, 250);
     return () => window.clearInterval(id);
-  }, [phase]);
+  }, [phase]);  const dotSkippedRef = useRef(false);
 
   const finishReadingAndOpenQa = useCallback(() => {
     commitActiveParaDwell(performance.now());
@@ -369,8 +369,7 @@ export const Stage7_ReadingDecisionForensics: React.FC<StageProps> = ({
         rt_ms: Number(rtMs.toFixed(2)),
         response_value: choice,
         correct: isCorrect ? 1 : 0,
-        confidence_pct: conf,
-        chance_floor_pct: 25,
+        ...(overrideConf !== undefined ? { confidence_pct: conf, chance_floor_pct: 25 } : {}),
         extra_json: JSON.stringify({ target_paragraphs: q.targetParagraphs }),
       });
 
@@ -1079,6 +1078,7 @@ export const Stage7_ReadingDecisionForensics: React.FC<StageProps> = ({
         qualifier_trap_capture_rate: trapCaptureRateOverall,
         qualifier_trap_capture_rate_of_errors: trapCaptureRateOfErrors,
         adaptive_deadline_ms: adaptiveDeadlineMs,
+          dot_activity_skipped: dotSkippedRef.current,
       }),
     };
 
@@ -1219,7 +1219,7 @@ export const Stage7_ReadingDecisionForensics: React.FC<StageProps> = ({
     if (phase === "PART_7A_QA") {
       const q = STAGE7A_QUESTIONS[qaIdx];
       if (q) {
-        handleSubmitQaItem(qaSelected ?? q.correctOption, qaConfidence ?? 80);
+        handleSubmitQaItem(qaSelected ?? q.correctOption);
       }
       return;
     }
@@ -1388,31 +1388,28 @@ export const Stage7_ReadingDecisionForensics: React.FC<StageProps> = ({
           <div className="rounded-2xl border border-[var(--sm-border)] bg-[var(--sm-card)] p-7 sm:p-9 space-y-6">
             <div className="space-y-2 border-b border-[var(--sm-border)] pb-5">
               <div className="text-xs font-mono uppercase tracking-widest text-[var(--sm-forest)]">
-                Stage 7 of 9 · ~12.2 Minutes
+                Part 7 of 9 · about 10 minutes
               </div>
               <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[var(--sm-ink)]">
-                Reading Endurance, Perceptual Decision & Exam Forensics
+                Reading, Quick Decisions & Exam Questions
               </h1>
               <p className="text-sm sm:text-base text-[var(--sm-ink-secondary)] leading-relaxed">
-                This stage separates three core determinants of timed exam performance: sustained
-                prose reading fluency, raw perceptual decision speed vs. caution, and sensitivity to
-                logical qualifiers under calm versus pressured timing.
+                This part has three short tasks about what matters in timed exams: reading a passage, making quick visual decisions, and answering careful-wording questions.
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="rounded-xl border border-[var(--sm-border)] bg-[var(--sm-canvas)] p-4 space-y-1.5">
                 <div className="text-xs font-mono uppercase tracking-wider text-[var(--sm-forest)]">
-                  Part 7A · Foveal Reading
+                  7A · Reading a passage
                 </div>
                 <p className="text-sm text-[var(--sm-ink)] leading-snug">
-                  Hover over each paragraph of a 5-paragraph passage to bring it into sharp focus,
-                  then answer 6 closed-book comprehension questions.
+                  Move your mouse over each paragraph to bring it into focus. The others stay blurry. Read all 5 paragraphs, then answer 6 questions without looking back.
                 </p>
               </div>
               <div className="rounded-xl border border-[var(--sm-border)] bg-[var(--sm-canvas)] p-4 space-y-1.5">
                 <div className="text-xs font-mono uppercase tracking-wider text-[var(--sm-forest)]">
-                  Part 7B · Perceptual Dots
+                  7B · Quick shape decisions
                 </div>
                 <p className="text-sm text-[var(--sm-ink)] leading-snug">
                   Judge whether Cyan Circles or Amber Diamonds form the majority across 72 rapid
@@ -1421,15 +1418,17 @@ export const Stage7_ReadingDecisionForensics: React.FC<StageProps> = ({
               </div>
               <div className="rounded-xl border border-[var(--sm-border)] bg-[var(--sm-canvas)] p-4 space-y-1.5">
                 <div className="text-xs font-mono uppercase tracking-wider text-[var(--sm-forest)]">
-                  Part 7C · Qualifier 4AFC
+                  7C · Careful-reading questions
                 </div>
                 <p className="text-sm text-[var(--sm-ink)] leading-snug">
-                  Read 18 rule-based stems, inspect blurred answer cards one at a time, lock in your
-                  choice, and complete a targeted 8-item review.
+                  Read 18 short rule questions. The answer choices start blurred. Open them one at a time, then lock in your pick. Finish with an 8-question review.
                 </p>
               </div>
             </div>
 
+            <div role="note" className="rounded-lg border border-[var(--sm-sage)] px-4 py-3 text-sm text-[var(--sm-ink)]" style={{ background: "rgba(63, 122, 92, 0.10)" }}>
+              <strong className="text-[var(--sm-forest)]">Safe Pause Point.</strong> Your progress is saved. Before starting this part, feel free to take 1–2 minutes for water, the restroom, or stretching.
+            </div>
             <div className="flex justify-end pt-2">
               <button
                 type="button"
@@ -1437,7 +1436,7 @@ export const Stage7_ReadingDecisionForensics: React.FC<StageProps> = ({
                 onClick={() => setPhase("PART_7A_READ")}
                 className="inline-flex items-center gap-2 rounded-lg bg-[var(--sm-forest)] px-6 py-3 text-sm font-semibold text-[#FBF9F5] hover:opacity-95 disabled:opacity-45 cursor-pointer"
               >
-                <span>{briefingArmed ? "Begin Part 7A Reading" : "Arming Controls…"}</span>
+                <span>{"Start the reading task"}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>
@@ -1460,7 +1459,7 @@ export const Stage7_ReadingDecisionForensics: React.FC<StageProps> = ({
               <BookOpen className="w-4 h-4 text-[var(--sm-forest)] shrink-0" />
               <div>
                 <div className="text-xs font-mono uppercase tracking-wider text-[var(--sm-forest)] font-semibold">
-                  Part 7A · Foveal Reading Spread
+                  7A · Reading a passage
                 </div>
                 <div className="text-xs text-[var(--sm-ink-secondary)]">
                   Move your cursor onto any paragraph to bring it into clear focus. Read carefully
@@ -1485,7 +1484,7 @@ export const Stage7_ReadingDecisionForensics: React.FC<StageProps> = ({
           </div>
 
           {/* Non-Scrolling 2-Column Editorial Spread (max-height: 495px, zero internal scrollbars) */}
-          <div className="rounded-2xl border border-[var(--sm-border)] bg-[var(--sm-card)] p-4 sm:p-5 max-h-[495px] overflow-hidden flex flex-col">
+          <div className="rounded-2xl border border-[var(--sm-border)] bg-[var(--sm-card)] p-4 sm:p-5 flex flex-col">
             <h2 className="font-serif text-base sm:text-lg font-bold text-[var(--sm-ink)] border-b border-[var(--sm-border)] pb-2 mb-3 shrink-0">
               {STAGE7A_PASSAGE_TITLE}
             </h2>
@@ -1507,7 +1506,7 @@ export const Stage7_ReadingDecisionForensics: React.FC<StageProps> = ({
                       }`}
                     >
                       <p
-                        className={`font-serif text-[13px] leading-[1.45] text-[var(--sm-ink)] transition-[filter] duration-150 ${
+                        className={`font-serif text-[17px] leading-[1.6] text-[var(--sm-ink)] transition-[filter] duration-150 ${
                           isFocused ? "blur-none" : "blur-[8px]"
                         }`}
                       >
@@ -1534,7 +1533,7 @@ export const Stage7_ReadingDecisionForensics: React.FC<StageProps> = ({
                       }`}
                     >
                       <p
-                        className={`font-serif text-[13px] leading-[1.45] text-[var(--sm-ink)] transition-[filter] duration-150 ${
+                        className={`font-serif text-[17px] leading-[1.6] text-[var(--sm-ink)] transition-[filter] duration-150 ${
                           isFocused ? "blur-none" : "blur-[8px]"
                         }`}
                       >
@@ -1566,7 +1565,7 @@ export const Stage7_ReadingDecisionForensics: React.FC<StageProps> = ({
           <div className="rounded-2xl border border-[var(--sm-border)] bg-[var(--sm-card)] overflow-hidden">
             <div className="px-6 py-4 border-b border-[var(--sm-border)] flex items-center justify-between">
               <span className="text-xs font-mono uppercase tracking-wider text-[var(--sm-forest)] font-semibold">
-                Part 7A · Closed-Passage Comprehension · Question {qaIdx + 1} of 6
+                7A · Questions about the passage · Question {qaIdx + 1} of 6
               </span>
               <span className="text-xs font-mono text-[var(--sm-ink-secondary)]">
                 Zero mid-test feedback
@@ -1601,19 +1600,10 @@ export const Stage7_ReadingDecisionForensics: React.FC<StageProps> = ({
                 })}
               </div>
 
-              <div className="pt-3 border-t border-[var(--sm-border)]">
-                <ProbabilityBar
-                  chanceFloorPct={25}
-                  value={qaConfidence}
-                  onChange={setQaConfidence}
-                  label="Estimate your probability that this answer is correct"
-                />
-              </div>
-
               <div className="flex justify-end">
                 <button
                   type="button"
-                  disabled={!qaSelected || qaConfidence === null}
+                  disabled={!qaSelected}
                   onClick={() => handleSubmitQaItem()}
                   className="inline-flex items-center gap-2 rounded-lg bg-[var(--sm-forest)] px-6 py-3 text-sm font-semibold text-[#FBF9F5] hover:opacity-95 disabled:opacity-45 cursor-pointer"
                 >
@@ -1634,10 +1624,10 @@ export const Stage7_ReadingDecisionForensics: React.FC<StageProps> = ({
           <div className="rounded-2xl border border-[var(--sm-border)] bg-[var(--sm-card)] p-7 sm:p-9 space-y-6">
             <div className="space-y-2 border-b border-[var(--sm-border)] pb-4">
               <div className="text-xs font-mono uppercase tracking-widest text-[var(--sm-forest)]">
-                Part 7B · Perceptual Decision Speed & Caution
+                7B · Quick shape decisions
               </div>
               <h2 className="font-serif text-2xl font-bold text-[var(--sm-ink)]">
-                Majority Dot-Field Discrimination (72 Trials)
+                Quick shape decisions (about 2 minutes)
               </h2>
               <p className="text-sm sm:text-base text-[var(--sm-ink-secondary)] leading-relaxed">
                 On each trial, a circular field flashes 120 shimmering shapes. Decide as{" "}
@@ -1645,6 +1635,10 @@ export const Stage7_ReadingDecisionForensics: React.FC<StageProps> = ({
                 <strong>Cyan Circles</strong> or <strong>Amber Diamonds</strong> outnumber the
                 other. Halfway through (after Trial 36), the F and J keys will swap.
               </p>
+            </div>
+
+            <div role="note" className="rounded-xl border border-[var(--sm-ochre)] bg-[var(--sm-canvas)] p-4 text-sm text-[var(--sm-ink)] leading-relaxed">
+              <strong>Visual comfort note:</strong> This 2-minute activity shows small dots updating rapidly (20 times per second). If rapid dot movement causes eye strain, migraine, or photosensitivity discomfort, select Skip Rapid-Dot Activity below.
             </div>
 
             <div className="rounded-xl border border-[var(--sm-border)] bg-[var(--sm-muted)] p-5 space-y-3">
@@ -1657,7 +1651,19 @@ export const Stage7_ReadingDecisionForensics: React.FC<StageProps> = ({
               </div>
             </div>
 
-            <div className="flex justify-end">
+            <div className="flex flex-wrap items-center justify-end gap-3">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.currentTarget.blur();
+                  dotSkippedRef.current = true;
+                  setStemIdx(0);
+                  setPhase("PART_7C_INTRO");
+                }}
+                className="inline-flex items-center gap-2 rounded-lg border border-[var(--sm-border)] bg-[var(--sm-card)] px-5 py-3 text-sm font-semibold text-[var(--sm-ink)]"
+              >
+                Skip Rapid-Dot Activity (Visual Comfort)
+              </button>
               <button
                 type="button"
                 onClick={(e) => {
@@ -1866,8 +1872,8 @@ export const Stage7_ReadingDecisionForensics: React.FC<StageProps> = ({
               <div className="flex items-center gap-2.5 text-xs font-mono uppercase tracking-wider">
                 <span className="font-semibold text-[var(--sm-forest)]">
                   {isPractice
-                    ? `Practice Stem ${stemIdx + 1} of 2`
-                    : `Block ${currentStem.block} · Scored Stem ${scoredPos} of 16`}
+                    ? `Practice question ${stemIdx + 1} of 2`
+                    : `Question ${scoredPos} of 16`}
                 </span>
                 <span
                   className={`px-2 py-0.5 rounded font-semibold ${
@@ -1876,7 +1882,7 @@ export const Stage7_ReadingDecisionForensics: React.FC<StageProps> = ({
                       : "bg-[var(--sm-muted)] text-[var(--sm-ink-secondary)]"
                   }`}
                 >
-                  {currentStem.timePressured ? "TIMED" : "UNTIMED"}
+                  {currentStem.timePressured ? "Timed Question" : "No Timer"}
                 </span>
               </div>
 
@@ -1902,8 +1908,7 @@ export const Stage7_ReadingDecisionForensics: React.FC<StageProps> = ({
                 <div className="flex items-center gap-2">
                   <AlertTriangle className="w-4 h-4 shrink-0" />
                   <span>
-                    Forced-Commit Overtime ({(overtimeRemainingMs / 1000).toFixed(1)}s remaining) —
-                    click Lock In Choice now or your leading option will auto-commit!
+                    Time is almost up ({(overtimeRemainingMs / 1000).toFixed(1)}s left). Click Lock In Choice now, or your leading option will be locked in for you.
                   </span>
                 </div>
               </div>
@@ -1956,7 +1961,13 @@ export const Stage7_ReadingDecisionForensics: React.FC<StageProps> = ({
                           type="button"
                           onMouseEnter={() => handleEnter7CZone(key)}
                           onMouseLeave={() => handleLeave7CZone(key)}
-                          onClick={() => handleSelectOptionCard(key)}
+                          onClick={() => {
+                            if (highlightedOption === key) {
+                              lockInChoiceNow(false);
+                            } else {
+                              handleSelectOptionCard(key);
+                            }
+                          }}
                           className={`min-h-[116px] text-left rounded-xl border-2 p-4 flex items-start gap-3 transition-colors select-none cursor-pointer ${
                             isSelected
                               ? "border-[var(--sm-forest)] bg-[var(--sm-forest)]/12"
@@ -1994,7 +2005,7 @@ export const Stage7_ReadingDecisionForensics: React.FC<StageProps> = ({
                       </span>
                     </button>
                     <span className="text-xs text-[var(--sm-ink-secondary)]">
-                      Hover any card to unblur · Click to highlight · Click Lock In Choice to commit
+                      Hover any card to unblur · Click to highlight · Click Lock In Choice (or click the highlighted card again) to commit
                     </span>
                   </div>
                 </div>

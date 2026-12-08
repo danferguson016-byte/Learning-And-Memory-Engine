@@ -188,7 +188,7 @@ export const CoachSandboxBar: React.FC<CoachSandboxBarProps> = ({
               className="inline-flex items-center gap-1.5 px-3 py-1 rounded text-xs font-medium bg-[var(--sm-ochre)] text-[#F9F6EE] hover:opacity-90 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Zap className="w-3.5 h-3.5" />
-              Simulate Full 78-Min Dataset &amp; Inspect Stage 9
+              Simulate Full Dataset &amp; Inspect Stage 9
             </button>
             {isSynthetic && (
               <span className="text-xs font-mono text-[var(--sm-ochre)] whitespace-nowrap">

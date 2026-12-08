@@ -37,6 +37,7 @@ const ENCODING_HABIT_OPTIONS = [
   { id: "concept_mapping", label: "Concept mapping & diagrams" },
   { id: "audio_lectures", label: "Listening / verbal rehearsal" },
   { id: "worked_examples", label: "Worked problem sets" },
+  { id: "not_sure", label: "Not sure / Prefer not to say" },
 ];
 
 const EXAM_BOTTLENECK_OPTIONS = [
@@ -46,6 +47,7 @@ const EXAM_BOTTLENECK_OPTIONS = [
   { id: "second_guessing", label: "Second-guessing correct initial instincts" },
   { id: "attention_drift", label: "Mid-exam attention drift or mental fatigue" },
   { id: "overconfidence_traps", label: "Feeling certain on attractive distractor lures" },
+  { id: "not_sure", label: "Not sure / Prefer not to say" },
 ];
 
 function computeModulo24HoursAwake(wakeTimeHHMM: string): number | null {
@@ -102,6 +104,45 @@ export const Stage0_Intake: React.FC<StageProps> = ({
   const [audioError, setAudioError] = useState("");
   const [ttsRunning, setTtsRunning] = useState(false);
   const [ttsResult, setTtsResult] = useState<TtsCalibrationResult | null>(null);
+  // Setup wizard: 3 short steps
+  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const STEP_TITLES = ["Sound and screen check", "How you are starting today", "Your usual study and exam habits"];
+  useEffect(() => {
+    try {
+      window.scrollTo({ top: 0 });
+    } catch {
+      /* ignore */
+    }
+  }, [step]);
+
+  const handleGenerateCode = () => {
+    const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    const buf = new Uint8Array(6);
+    window.crypto.getRandomValues(buf);
+    const code = "SM-" + Array.from(buf, (b) => alphabet[b % alphabet.length]).join("");
+    onUpdateIntake?.({ study_code: code });
+  };
+
+  const handleCoachAutofill = () => {
+    const wake = "07:30";
+    onUpdateIntake?.({
+      study_code: "SM-DEMO",
+      wake_time_today: wake,
+      hours_awake_at_test: computeModulo24HoursAwake(wake),
+      sleep_hours_last_night: 7,
+      acute_stimulant_caffeine_today: "moderate_coffee",
+      acute_exercise_today: "light_walk",
+      circadian_peak: "late_morning",
+      circadian_trough: "mid_afternoon",
+      sleep_fragmentation: "occasional",
+      sleep_inertia: "mild_15m",
+      workout_to_study_timing: "separate_blocks",
+      study_vs_exam_state_alignment: "mostly_aligned",
+      primary_encoding_habits: ["self_testing", "flashcards_spaced"],
+      acoustic_preference: "quiet_room",
+      top_exam_bottlenecks: ["time_pressure_rushing", "attention_drift"],
+    });
+  };
 
   // Check for existing completed Day-1 session in localStorage or URL ?return=
   const hasCompletedDay1 =
@@ -166,15 +207,15 @@ export const Stage0_Intake: React.FC<StageProps> = ({
 
   // Sync initial modulo-24 hours awake from wake_time_today
   useEffect(() => {
-    const hrs = computeModulo24HoursAwake(payload.intake.wake_time_today);
-    if (hrs !== null && payload.intake.hours_awake_at_test === null) {
-      onUpdateIntake?.({ hours_awake_at_test: hrs });
+    if (payload.intake.wake_time_today) {
+      const hrs = computeModulo24HoursAwake(payload.intake.wake_time_today);
+      if (hrs !== null) onUpdateIntake?.({ hours_awake_at_test: hrs });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleWakeTimeChange = (val: string) => {
-    const hrs = computeModulo24HoursAwake(val);
+    const hrs = val ? computeModulo24HoursAwake(val) : null;
     onUpdateIntake?.({
       wake_time_today: val,
       hours_awake_at_test: hrs,
@@ -202,7 +243,7 @@ export const Stage0_Intake: React.FC<StageProps> = ({
         durationMs: 10900,
       });
       if (state !== "running") {
-        setAudioError("Browser audio context remained suspended. Click once more to unlock audio.");
+        setAudioError("Your browser is blocking sound. Click the button once more to turn it on.");
         return;
       }
       setPinkPlaying(true);
@@ -260,13 +301,38 @@ export const Stage0_Intake: React.FC<StageProps> = ({
 
   const audioCalibrated =
     payload.meta.audio_output_type !== "" && payload.meta.pink_buffer_duration_sec !== null;
-  const intakeValid =
-    payload.intake.study_code.trim().length >= 2 &&
-    payload.intake.wake_time_today.length >= 4 &&
-    payload.intake.sleep_hours_last_night !== null &&
-    payload.intake.top_exam_bottlenecks.length >= 1;
-
-  const canStart = coachMode || (audioCalibrated && payload.meta.tts_verified && intakeValid && finePointer);
+  const intake = payload.intake;
+  const step2Valid =
+    intake.study_code.trim().length > 0 &&
+    intake.wake_time_today !== "" &&
+    intake.sleep_hours_last_night !== null &&
+    intake.acute_stimulant_caffeine_today !== "" &&
+    intake.acute_exercise_today !== "";
+  const step3Valid =
+    intake.circadian_peak !== "" &&
+    intake.circadian_trough !== "" &&
+    intake.sleep_fragmentation !== "" &&
+    intake.sleep_inertia !== "" &&
+    intake.workout_to_study_timing !== "" &&
+    intake.study_vs_exam_state_alignment !== "" &&
+    intake.acoustic_preference !== "" &&
+    intake.primary_encoding_habits.length >= 1 &&
+    intake.top_exam_bottlenecks.length >= 1;
+  const intakeValid = step2Valid && step3Valid;
+  const canStart = !!audioCalibrated && intakeValid;
+  const stepReady = step === 1 ? !!audioCalibrated : step === 2 ? step2Valid : step3Valid;
+  const statusText =
+    step === 1
+      ? audioCalibrated
+        ? "Sound and voice are checked. Next: a few questions about today."
+        : "To continue: choose how you are listening, play the test sound, and check the voice."
+      : step === 2
+        ? step2Valid
+          ? "Next: how you usually study."
+          : "Answer each question to continue. Best guesses are fine."
+        : canStart
+          ? "All set. Next is a short pointing and typing warm-up (about 3 minutes)."
+          : "Answer each question, and pick at least 1 thing that gets in your way. 'Not sure' is always allowed.";
 
   const handleProceed = () => {
     stopPinkNoise();
@@ -275,19 +341,37 @@ export const Stage0_Intake: React.FC<StageProps> = ({
 
   return (
     <div className="space-y-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span className="inline-flex items-center rounded-full border border-[var(--sm-border)] bg-[var(--sm-card)] px-3 py-1 text-sm font-semibold text-[var(--sm-forest)]">
+            Step {step} of 3
+          </span>
+          <span className="text-sm text-[var(--sm-ink-secondary)]">{STEP_TITLES[step - 1]}</span>
+        </div>
+        {coachMode && (
+          <button
+            type="button"
+            onClick={handleCoachAutofill}
+            className="rounded-lg border border-[var(--sm-border)] bg-[var(--sm-card)] px-3 py-2 text-sm font-semibold text-[var(--sm-ink)]"
+          >
+            ⚡ Auto-Fill Demo Setup (Coach)
+          </button>
+        )}
+      </div>
+      {step === 1 && (
+      <>
       {/* Editorial Intro Header */}
       <section className="rounded-xl border border-[var(--sm-border)] bg-[var(--sm-card)] p-6 sm:p-8">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <div className="space-y-2.5 max-w-3xl">
             <div className="text-xs font-medium text-[var(--sm-sage)]">
-              Stage 0 of 9 · Hardware Calibration &amp; Session Ecology · ~{DAY1_TOTAL_DURATION_MIN} min Day-1 Battery
+              Setup · about 4 minutes · today’s full session is about {DAY1_TOTAL_DURATION_MIN} minutes
             </div>
             <h1 className="font-editorial text-2xl sm:text-3xl font-semibold text-[var(--sm-ink)] leading-tight text-balance">
               Comprehensive Learning, Memory &amp; Exam Architecture Battery
             </h1>
             <p className="text-sm sm:text-base text-[var(--sm-ink-secondary)] leading-relaxed">
-              Before beginning the cognitive modules, we calibrate your display refresh timing, acoustic masking level,
-              and spoken-passage playback, then record today&apos;s acute physiological state alongside your typical study ecology.
+              First, a quick setup. We check that your screen and sound work, then ask a few questions about today and how you usually study. There are no right or wrong answers. Pick the closest one. A rough answer is fine.
             </p>
           </div>
 
@@ -324,7 +408,7 @@ export const Stage0_Intake: React.FC<StageProps> = ({
                 type="text"
                 value={returnCodeInput}
                 onChange={(e) => setReturnCodeInput(e.target.value)}
-                placeholder="Paste your Day-2 return token (e.g., eyJ2IjoxLC...a4f2)"
+                placeholder="Paste your Day 2 resume code here"
                 className="flex-1 rounded-lg border border-[var(--sm-border)] bg-[var(--sm-canvas)] px-3.5 py-2.5 text-sm font-mono text-[var(--sm-ink)]"
               />
               <button
@@ -350,7 +434,7 @@ export const Stage0_Intake: React.FC<StageProps> = ({
             <div className="flex items-center justify-between gap-3">
               <h2 className="font-editorial text-lg font-semibold text-[var(--sm-ink)] flex items-center gap-2">
                 <Monitor className="w-4 h-4 text-[var(--sm-forest)]" />
-                1. Display &amp; Input Verification
+                1. Check your screen and mouse
               </h2>
               <button
                 type="button"
@@ -367,10 +451,10 @@ export const Stage0_Intake: React.FC<StageProps> = ({
               <div className="pt-1 flex items-start justify-between gap-4">
                 <div>
                   <div className="text-sm font-medium text-[var(--sm-ink)]">
-                    50-Frame Refresh Cadence
+                    Screen speed check
                   </div>
                   <div className="text-xs text-[var(--sm-ink-secondary)]">
-                    Frames 1–10 discarded; median over frames 11–50
+                    Measured automatically. Nothing to do.
                   </div>
                 </div>
                 <div className="text-right font-mono tabular-nums text-sm shrink-0">
@@ -406,20 +490,16 @@ export const Stage0_Intake: React.FC<StageProps> = ({
                 </div>
               )}
 
-              {/* Zoom Gate */}
+              {/* Zoom tip (optional, never blocks) */}
               <div className="pt-3 flex items-start justify-between gap-4">
                 <div>
-                  <div className="text-sm font-medium text-[var(--sm-ink)]">
-                    Browser Zoom Scale
-                  </div>
+                  <div className="text-sm font-medium text-[var(--sm-ink)]">Browser zoom</div>
                   <div className="text-xs text-[var(--sm-ink-secondary)]">{zoomCheck.detail}</div>
                 </div>
-                <span
-                  className={`text-xs font-mono font-semibold shrink-0 ${
-                    zoomCheck.zoomFlagged ? "text-[var(--sm-ochre)]" : "text-[var(--sm-sage)]"
-                  }`}
-                >
-                  {zoomCheck.zoomFlagged ? "Zoom Flagged" : "100% Pass"}
+                <span className="text-xs font-semibold shrink-0 text-[var(--sm-sage)]">
+                  {zoomCheck.zoomFlagged
+                    ? "Tip: 100% zoom fits the tasks best. Larger text is fine if you need it."
+                    : "Zoom looks good"}
                 </span>
               </div>
 
@@ -427,10 +507,10 @@ export const Stage0_Intake: React.FC<StageProps> = ({
               <div className="pt-3 flex items-start justify-between gap-4">
                 <div>
                   <div className="text-sm font-medium text-[var(--sm-ink)]">
-                    Desktop Fine-Pointer Gate
+                    Mouse or trackpad
                   </div>
                   <div className="text-xs text-[var(--sm-ink-secondary)]">
-                    Trackpad or mouse required for ISO Fitts kinematics
+                    You need a mouse or trackpad for the pointing tasks
                   </div>
                 </div>
                 <span
@@ -438,12 +518,13 @@ export const Stage0_Intake: React.FC<StageProps> = ({
                     finePointer ? "text-[var(--sm-sage)]" : "text-[var(--sm-terracotta)]"
                   }`}
                 >
-                  {finePointer ? "Fine Pointer OK" : "Touch Only"}
+                  {finePointer ? "Mouse or trackpad found" : "Touch screen only"}
                 </span>
               </div>
             </div>
           </div>
 
+          {coachMode && (
           <div className="pt-3 border-t border-[var(--sm-border)]/70 flex items-center justify-between text-xs font-mono tabular-nums text-[var(--sm-ink-secondary)]">
             <span>DPR {payload.meta.dpr}x</span>
             <span>
@@ -451,19 +532,20 @@ export const Stage0_Intake: React.FC<StageProps> = ({
             </span>
             <span>Seed #{payload.meta.counterbalance_seed}</span>
           </div>
+        )}
         </section>
 
         {/* Card 2: Acoustic & TTS Calibration */}
         <section className="lg:col-span-7 rounded-xl border border-[var(--sm-border)] bg-[var(--sm-card)] p-6 space-y-5">
           <h2 className="font-editorial text-lg font-semibold text-[var(--sm-ink)] flex items-center gap-2">
             <Volume2 className="w-4 h-4 text-[var(--sm-forest)]" />
-            2. Acoustic Masking &amp; Speech Calibration
+            2. Set up your sound
           </h2>
 
           {/* Output Type Selector */}
           <div className="space-y-2">
             <div className="text-sm font-medium text-[var(--sm-ink)]">
-              Audio Output Hardware
+              How are you listening?
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <button
@@ -478,7 +560,7 @@ export const Stage0_Intake: React.FC<StageProps> = ({
                 <Headphones className="w-5 h-5 shrink-0 text-[var(--sm-forest)]" />
                 <div>
                   <div className="text-sm font-semibold">Headphones / Earbuds</div>
-                  <div className="text-xs opacity-80">Recommended for acoustic blocks</div>
+                  <div className="text-xs opacity-80">Best for the sound parts</div>
                 </div>
               </button>
               <button
@@ -493,7 +575,7 @@ export const Stage0_Intake: React.FC<StageProps> = ({
                 <Speaker className="w-5 h-5 shrink-0 text-[var(--sm-forest)]" />
                 <div>
                   <div className="text-sm font-semibold">Laptop Speakers</div>
-                  <div className="text-xs opacity-80">Quiet private room recommended</div>
+                  <div className="text-xs opacity-80">Best in a quiet, private room</div>
                 </div>
               </button>
             </div>
@@ -504,10 +586,10 @@ export const Stage0_Intake: React.FC<StageProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <div className="text-sm font-medium text-[var(--sm-ink)]">
-                  Reference Pink-Noise Masking Level (50 Hz – 6 kHz)
+                  Background noise volume
                 </div>
                 <div className="text-xs text-[var(--sm-ink-secondary)]">
-                  Adjust to a soft, steady ambient rush — comfortable, never jarring.
+                  Press the play button, then slide until it is soft, steady and comfortable. Never loud.
                 </div>
               </div>
               <span className="font-mono tabular-nums text-sm font-semibold text-[var(--sm-forest)]">
@@ -539,7 +621,7 @@ export const Stage0_Intake: React.FC<StageProps> = ({
                 ) : (
                   <>
                     <Volume2 className="w-4 h-4" />
-                    Test Pink Noise (10.9s)
+                    Play test sound (about 11 seconds)
                   </>
                 )}
               </button>
@@ -570,10 +652,10 @@ export const Stage0_Intake: React.FC<StageProps> = ({
           <div className="p-4 rounded-lg border border-[var(--sm-border)] bg-[var(--sm-canvas)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
               <div className="text-sm font-medium text-[var(--sm-ink)]">
-                Spoken-Passage TTS Rate Calibration
+                Voice check
               </div>
               <div className="text-xs text-[var(--sm-ink-secondary)]">
-                Verifies browser voice synthesis and locks pacing so 35-word passages finish in &le; 10.8s.
+                Checks that your browser can read short passages out loud at the right speed.
               </div>
               {payload.meta.tts_verified && (
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-mono tabular-nums text-[var(--sm-sage)] pt-0.5">
@@ -593,38 +675,58 @@ export const Stage0_Intake: React.FC<StageProps> = ({
               disabled={ttsRunning}
               className="px-4 py-2 rounded-lg text-sm font-medium border border-[var(--sm-forest)] text-[var(--sm-forest)] bg-[var(--sm-card)] hover:bg-[var(--sm-forest)] hover:text-[var(--sm-accent-ink)] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              {ttsRunning ? "Calibrating Voice..." : payload.meta.tts_verified ? "Re-Calibrate TTS" : "Run Voice Calibration"}
+              {ttsRunning ? "Calibrating Voice..." : payload.meta.tts_verified ? "Re-Calibrate TTS" : "Check the voice"}
             </button>
           </div>
         </section>
       </div>
+      </>
+      )}
 
       {/* Section 3: Acute Session State + Habitual Study Ecology */}
       <section className="rounded-xl border border-[var(--sm-border)] bg-[var(--sm-card)] p-6 sm:p-8 space-y-6">
-        <div className="space-y-1">
-          <h2 className="font-editorial text-xl font-semibold text-[var(--sm-ink)]">
-            3. Today&apos;s Session State &amp; Habitual Learning Ecology
-          </h2>
-          <p className="text-xs sm:text-sm text-[var(--sm-ink-secondary)]">
-            Study codes are stored only inside the encrypted payload — never inside exported filenames.
-          </p>
-        </div>
+        {step !== 1 && (
+          <div className="space-y-1">
+            <h2 className="font-editorial text-xl font-semibold text-[var(--sm-ink)]">
+              {step === 2 ? "How you are starting today" : "Your usual study and exam habits"}
+            </h2>
+            <p className="text-xs sm:text-sm text-[var(--sm-ink-secondary)]">
+              {step === 2
+                ? "Your study code is kept inside your saved data only. It never appears in file names. Pick the closest answer. A best guess is fine."
+                : "Pick the closest answer. A best guess is fine. You can choose 'Not sure / Prefer not to say' any time."}
+            </p>
+          </div>
+        )}
 
+        {step === 2 && (
+        <>
         {/* Row A: Study Code & Acute Today State */}
+        <h3 className="sm-subhead">Right now (about 1 minute)</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-          <label className="space-y-1.5 block">
-            <span className="text-xs font-semibold text-[var(--sm-ink)]">Study Code</span>
+          <div className="space-y-1.5 block">
+            <label htmlFor="sm-study-code" className="block text-xs font-semibold text-[var(--sm-ink)]">
+              Study code
+            </label>
             <input
+              id="sm-study-code"
               type="text"
+              autoComplete="off"
               value={payload.intake.study_code}
               onChange={(e) => onUpdateIntake?.({ study_code: e.target.value })}
-              placeholder="SM-01"
+              placeholder="Type the code you were given"
               className="w-full rounded-lg border border-[var(--sm-border)] bg-[var(--sm-canvas)] px-3 py-2 text-sm font-mono text-[var(--sm-ink)]"
             />
-          </label>
+            <button
+              type="button"
+              onClick={handleGenerateCode}
+              className="text-xs font-semibold underline text-[var(--sm-forest)]"
+            >
+              No code? Make an anonymous one
+            </button>
+          </div>
 
           <label className="space-y-1.5 block">
-            <span className="text-xs font-semibold text-[var(--sm-ink)]">Wake Time Today</span>
+            <span className="text-xs font-semibold text-[var(--sm-ink)]">Time you woke up today</span>
             <input
               type="time"
               value={payload.intake.wake_time_today}
@@ -637,7 +739,7 @@ export const Stage0_Intake: React.FC<StageProps> = ({
           </label>
 
           <label className="space-y-1.5 block">
-            <span className="text-xs font-semibold text-[var(--sm-ink)]">Sleep Last Night (hrs)</span>
+            <span className="text-xs font-semibold text-[var(--sm-ink)]">Hours slept last night</span>
             <input
               type="number"
               min={0}
@@ -664,13 +766,15 @@ export const Stage0_Intake: React.FC<StageProps> = ({
               }
               className="w-full rounded-lg border border-[var(--sm-border)] bg-[var(--sm-canvas)] px-3 py-2 text-sm text-[var(--sm-ink)]"
             >
-              <option value="none">None today</option>
+              <option value="" disabled>Choose one…</option>
+                <option value="none">None today</option>
               <option value="light_caffeine">Light caffeine (tea / &lt;100 mg)</option>
               <option value="moderate_coffee">Moderate caffeine (1–2 coffees)</option>
               <option value="high_caffeine">High caffeine (3+ servings / energy)</option>
               <option value="prescribed_stimulant">Prescribed stimulant (taken as directed)</option>
               <option value="prescribed_plus_caffeine">Prescribed stimulant + caffeine</option>
-            </select>
+              <option value="prefer_not_say">Not sure / Prefer not to say</option>
+              </select>
           </label>
 
           <label className="space-y-1.5 block">
@@ -682,102 +786,119 @@ export const Stage0_Intake: React.FC<StageProps> = ({
               onChange={(e) => onUpdateIntake?.({ acute_exercise_today: e.target.value })}
               className="w-full rounded-lg border border-[var(--sm-border)] bg-[var(--sm-canvas)] px-3 py-2 text-sm text-[var(--sm-ink)]"
             >
-              <option value="none">None prior to session</option>
+              <option value="" disabled>Choose one…</option>
+                <option value="none">None prior to session</option>
               <option value="light_walk">Light movement / walking</option>
               <option value="moderate_within_3h">Moderate workout (&lt;3 hrs ago)</option>
               <option value="moderate_earlier">Moderate workout (&gt;3 hrs ago)</option>
               <option value="vigorous_today">Vigorous / high-intensity today</option>
-            </select>
+              <option value="prefer_not_say">Not sure / Prefer not to say</option>
+              </select>
           </label>
         </div>
+        </>
+        )}
 
+        {step === 3 && (
+        <>
         {/* Row B: Habitual Ecology Selectors */}
+        <h3 className="sm-subhead">How you usually are (pick the closest answer)</h3>
         <div className="pt-4 border-t border-[var(--sm-border)]/70 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           <label className="space-y-1.5 block">
             <span className="text-xs font-semibold text-[var(--sm-ink)]">
-              Habitual Circadian Focus Peak
+              When you usually focus best
             </span>
             <select
               value={payload.intake.circadian_peak}
               onChange={(e) => onUpdateIntake?.({ circadian_peak: e.target.value })}
               className="w-full rounded-lg border border-[var(--sm-border)] bg-[var(--sm-canvas)] px-3 py-2 text-sm text-[var(--sm-ink)]"
             >
-              <option value="early_morning">Early Morning (6:00–9:00 AM)</option>
+              <option value="" disabled>Choose one…</option>
+                <option value="early_morning">Early Morning (6:00–9:00 AM)</option>
               <option value="late_morning">Late Morning (9:00 AM–12:00 PM)</option>
               <option value="afternoon">Afternoon (1:00–5:00 PM)</option>
               <option value="evening">Evening (5:00–9:00 PM)</option>
               <option value="late_night">Late Night (9:00 PM+)</option>
-            </select>
+              <option value="prefer_not_say">Not sure / Prefer not to say</option>
+              </select>
           </label>
 
           <label className="space-y-1.5 block">
             <span className="text-xs font-semibold text-[var(--sm-ink)]">
-              Habitual Cognitive Trough
+              When your focus usually dips
             </span>
             <select
               value={payload.intake.circadian_trough}
               onChange={(e) => onUpdateIntake?.({ circadian_trough: e.target.value })}
               className="w-full rounded-lg border border-[var(--sm-border)] bg-[var(--sm-canvas)] px-3 py-2 text-sm text-[var(--sm-ink)]"
             >
-              <option value="early_morning">Early Morning</option>
+              <option value="" disabled>Choose one…</option>
+                <option value="early_morning">Early Morning</option>
               <option value="mid_afternoon">Mid-Afternoon (1:30–4:00 PM)</option>
               <option value="early_evening">Early Evening</option>
               <option value="late_night">Late Night</option>
               <option value="variable">Variable / Unpredictable</option>
-            </select>
+              <option value="prefer_not_say">Not sure / Prefer not to say</option>
+              </select>
           </label>
 
           <label className="space-y-1.5 block">
             <span className="text-xs font-semibold text-[var(--sm-ink)]">
-              Typical Sleep Fragmentation
+              How often you usually wake at night
             </span>
             <select
               value={payload.intake.sleep_fragmentation}
               onChange={(e) => onUpdateIntake?.({ sleep_fragmentation: e.target.value })}
               className="w-full rounded-lg border border-[var(--sm-border)] bg-[var(--sm-canvas)] px-3 py-2 text-sm text-[var(--sm-ink)]"
             >
-              <option value="rarely">Rarely wake during the night</option>
+              <option value="" disabled>Choose one…</option>
+                <option value="rarely">Rarely wake during the night</option>
               <option value="occasional">1–2 brief awakenings / week</option>
               <option value="frequent">Wake most nights (return quickly)</option>
               <option value="prolonged">Frequent prolonged nighttime wakefulness</option>
-            </select>
+              <option value="prefer_not_say">Not sure / Prefer not to say</option>
+              </select>
           </label>
 
           <label className="space-y-1.5 block">
             <span className="text-xs font-semibold text-[var(--sm-ink)]">
-              Morning Sleep Inertia
+              How groggy you usually feel after waking
             </span>
             <select
               value={payload.intake.sleep_inertia}
               onChange={(e) => onUpdateIntake?.({ sleep_inertia: e.target.value })}
               className="w-full rounded-lg border border-[var(--sm-border)] bg-[var(--sm-canvas)] px-3 py-2 text-sm text-[var(--sm-ink)]"
             >
-              <option value="minimal">Alert within 5–10 minutes</option>
+              <option value="" disabled>Choose one…</option>
+                <option value="minimal">Alert within 5–10 minutes</option>
               <option value="mild_15m">Mild grogginess (15–30 minutes)</option>
               <option value="moderate_60m">Moderate grogginess (30–60 minutes)</option>
               <option value="heavy_90m_plus">Heavy grogginess (&gt;60 minutes)</option>
-            </select>
+              <option value="prefer_not_say">Not sure / Prefer not to say</option>
+              </select>
           </label>
 
           <label className="space-y-1.5 block">
             <span className="text-xs font-semibold text-[var(--sm-ink)]">
-              Workout-to-Study Timing
+              When you exercise compared with studying
             </span>
             <select
               value={payload.intake.workout_to_study_timing}
               onChange={(e) => onUpdateIntake?.({ workout_to_study_timing: e.target.value })}
               className="w-full rounded-lg border border-[var(--sm-border)] bg-[var(--sm-canvas)] px-3 py-2 text-sm text-[var(--sm-ink)]"
             >
-              <option value="before_study">Exercise before primary study blocks</option>
+              <option value="" disabled>Choose one…</option>
+                <option value="before_study">Exercise before primary study blocks</option>
               <option value="after_study">Exercise immediately after study blocks</option>
               <option value="separate_blocks">Separate time of day</option>
               <option value="irregular">Irregular / rarely paired</option>
-            </select>
+              <option value="prefer_not_say">Not sure / Prefer not to say</option>
+              </select>
           </label>
 
           <label className="space-y-1.5 block">
             <span className="text-xs font-semibold text-[var(--sm-ink)]">
-              Study-vs-Exam State Alignment
+              How similar your study setting is to exam conditions
             </span>
             <select
               value={payload.intake.study_vs_exam_state_alignment}
@@ -786,19 +907,22 @@ export const Stage0_Intake: React.FC<StageProps> = ({
               }
               className="w-full rounded-lg border border-[var(--sm-border)] bg-[var(--sm-canvas)] px-3 py-2 text-sm text-[var(--sm-ink)]"
             >
-              <option value="closely_matched">Closely matched (timing, caffeine, quiet)</option>
+              <option value="" disabled>Choose one…</option>
+                <option value="closely_matched">Closely matched (timing, caffeine, quiet)</option>
               <option value="mostly_aligned">Mostly aligned with minor differences</option>
               <option value="mismatched_time">Study late at night / test in morning</option>
               <option value="mismatched_env">Study with music/cues / test in silent exam room</option>
-            </select>
+              <option value="prefer_not_say">Not sure / Prefer not to say</option>
+              </select>
           </label>
         </div>
 
         {/* Row C: Encoding Habits, Acoustic Preference, Top 2 Exam Bottlenecks */}
+        <h3 className="sm-subhead">How you study (last set of questions)</h3>
         <div className="pt-4 border-t border-[var(--sm-border)]/70 grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="space-y-3">
             <div className="text-xs font-semibold text-[var(--sm-ink)]">
-              Primary Study &amp; Encoding Habits (select all that apply)
+              How you usually study (pick all that apply)
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {ENCODING_HABIT_OPTIONS.map((opt) => {
@@ -822,17 +946,19 @@ export const Stage0_Intake: React.FC<StageProps> = ({
 
             <label className="space-y-1.5 block pt-2">
               <span className="text-xs font-semibold text-[var(--sm-ink)]">
-                Preferred Study Acoustic Environment
+                Sound you usually study with
               </span>
               <select
                 value={payload.intake.acoustic_preference}
                 onChange={(e) => onUpdateIntake?.({ acoustic_preference: e.target.value })}
                 className="w-full rounded-lg border border-[var(--sm-border)] bg-[var(--sm-canvas)] px-3 py-2 text-sm text-[var(--sm-ink)]"
               >
+                <option value="" disabled>Choose one…</option>
                 <option value="quiet_room">Complete silence</option>
                 <option value="brown_pink_noise">Ambient noise (pink / brown / rain)</option>
                 <option value="instrumental">Instrumental / lyric-free music</option>
                 <option value="vocal_music">Vocal music or cafe chatter</option>
+                <option value="prefer_not_say">Not sure / Prefer not to say</option>
               </select>
             </label>
           </div>
@@ -840,7 +966,7 @@ export const Stage0_Intake: React.FC<StageProps> = ({
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-[var(--sm-ink)]">
-                Top 2 Exam Bottlenecks (select up to 2)
+                What gets in your way most in exams? (pick up to 2)
               </span>
               <span className="text-xs font-mono tabular-nums text-[var(--sm-ink-secondary)]">
                 {payload.intake.top_exam_bottlenecks.length} / 2 selected
@@ -869,23 +995,49 @@ export const Stage0_Intake: React.FC<StageProps> = ({
             </div>
           </div>
         </div>
+        </>
+        )}
 
-        {/* Footer Action Bar */}
+        {/* Wizard navigation */}
         <div className="pt-5 border-t border-[var(--sm-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="text-xs text-[var(--sm-ink-secondary)]">
-            {canStart
-              ? "All calibration checks complete. Ready to begin Stage 1 (ISO Motor & Typing Baseline)."
-              : "Complete audio output selection, Pink-Noise test, Voice Calibration, and at least 1 exam bottleneck to begin."}
+          <div className="text-xs text-[var(--sm-ink-secondary)]" aria-live="polite">
+            {statusText}
           </div>
-          <button
-            type="button"
-            disabled={!armed || !canStart}
-            onClick={handleProceed}
-            className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg text-sm font-semibold bg-[var(--sm-forest)] text-[var(--sm-accent-ink)] hover:opacity-90 disabled:opacity-45 transition-opacity whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            {armed ? "Begin Stage 1: Motor Baseline" : "Arming Controls..."}
-            <ArrowRight className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-3">
+            {step > 1 && (
+              <button
+                type="button"
+                onClick={() => setStep((step - 1) as 1 | 2 | 3)}
+                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg text-sm font-semibold border border-[var(--sm-border)] bg-[var(--sm-card)] text-[var(--sm-ink)]"
+              >
+                Back
+              </button>
+            )}
+            {step < 3 && (
+              <button
+                type="button"
+                disabled={!stepReady}
+                onClick={() => setStep((step + 1) as 1 | 2 | 3)}
+                className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg text-sm font-semibold bg-[var(--sm-forest)] text-[var(--sm-accent-ink)] hover:opacity-90 disabled:opacity-45 transition-opacity whitespace-nowrap shrink-0 cursor-pointer"
+                style={{ minWidth: "9rem" }}
+              >
+                Next
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            )}
+            {step === 3 && (
+              <button
+                type="button"
+                disabled={!armed || !canStart}
+                onClick={handleProceed}
+                className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg text-sm font-semibold bg-[var(--sm-forest)] text-[var(--sm-accent-ink)] hover:opacity-90 disabled:opacity-45 transition-opacity whitespace-nowrap shrink-0 cursor-pointer"
+                style={{ minWidth: "13rem", ...(canStart ? { opacity: armed ? 1 : 0.85 } : {}) }}
+              >
+                Start Part 1
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            )}
+          </div>
         </div>
       </section>
     </div>

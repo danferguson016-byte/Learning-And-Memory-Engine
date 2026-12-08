@@ -453,7 +453,7 @@ export const Stage4_NonVerbalBuffer: React.FC<StageProps> = ({
   };
 
   /* ------------------------------------------------------------------------ */
-  /* Part 4B: Non-Verbal Confusable-Pair Glyph Induction (24 Study + 22 Test) */
+  /* Part 4B: Non-Verbal Confusable-Pair Glyph Induction (24 Study + 18 Test) */
   /* ------------------------------------------------------------------------ */
   const glyphCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const glyphWrapperRef = useRef<HTMLDivElement | null>(null);
@@ -565,7 +565,7 @@ export const Stage4_NonVerbalBuffer: React.FC<StageProps> = ({
         coord.x,
         coord.y,
         34,
-        { u: centroid.u, v: centroid.v, globalRotationRad: 0, nuisanceTicks: 6 },
+        { u: centroid.u, v: centroid.v, globalRotationRad: 0, nuisanceTicks: 0 },
         { stroke, accent: ochre, muted, fill }
       );
     });
@@ -1011,14 +1011,13 @@ export const Stage4_NonVerbalBuffer: React.FC<StageProps> = ({
         <section className="max-w-3xl mx-auto rounded-xl border border-[var(--sm-border)] bg-[var(--sm-card)] p-6 sm:p-8 space-y-6">
           <div className="space-y-2">
             <div className="text-xs font-medium text-[var(--sm-sage)]">
-              Stage 4 of 9 · Part 4A · Visuospatial Working Memory · ~4.8 min
+              Part 4 of 9 · Spatial memory (1 of 2) · about 4.8 minutes
             </div>
             <h1 className="font-editorial text-2xl sm:text-3xl font-semibold text-[var(--sm-ink)] leading-tight text-balance">
               Spatial Sequence Span (Forward &amp; Backward)
             </h1>
             <p className="text-sm sm:text-base text-[var(--sm-ink-secondary)] leading-relaxed">
-              Nine blocks will appear on the board. Several blocks will light up one by one in amber. After a soft chime
-              and border glow, click the blocks in the <strong>EXACT SAME ORDER</strong>. We begin with a brief 2-block
+              You will see nine blocks. A few will light up one at a time in amber. When you hear a soft chime and the border glows, click the blocks in the <strong>same order</strong> they lit up. We begin with a brief 2-block
               practice trial.
             </p>
           </div>
@@ -1030,7 +1029,7 @@ export const Stage4_NonVerbalBuffer: React.FC<StageProps> = ({
               onClick={startForwardCorsi}
               className="inline-flex items-center gap-2 px-6 py-3 rounded-lg text-sm font-semibold bg-[var(--sm-forest)] text-[var(--sm-accent-ink)] hover:opacity-90 disabled:opacity-45 whitespace-nowrap shrink-0 cursor-pointer"
             >
-              {entryArmed ? "Start Spatial Span" : "Arming Controls..."}
+              {"Start block memory"}
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
@@ -1067,7 +1066,7 @@ export const Stage4_NonVerbalBuffer: React.FC<StageProps> = ({
               onClick={startBackwardCorsi}
               className="inline-flex items-center gap-2 px-6 py-3 rounded-lg text-sm font-semibold bg-[var(--sm-forest)] text-[var(--sm-accent-ink)] hover:opacity-90 disabled:opacity-45 whitespace-nowrap shrink-0 cursor-pointer"
             >
-              {subTransitionArmed ? "Begin Reverse Spatial Span" : "Arming Controls..."}
+              {"Start reverse order"}
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
@@ -1135,17 +1134,13 @@ export const Stage4_NonVerbalBuffer: React.FC<StageProps> = ({
         <section className="max-w-3xl mx-auto rounded-xl border border-[var(--sm-border)] bg-[var(--sm-card)] p-6 sm:p-8 space-y-6">
           <div className="space-y-2">
             <div className="text-xs font-medium text-[var(--sm-sage)]">
-              Stage 4 of 9 · Part 4B · Non-Verbal Perceptual Concept Learning · ~5.0 min
+              Part 4 of 9 · Pattern learning (2 of 2) · about 5 minutes
             </div>
             <h2 className="font-editorial text-2xl sm:text-3xl font-semibold text-[var(--sm-ink)] leading-tight text-balance">
-              Geometric Pattern Classification
+              Shape matching game
             </h2>
             <p className="text-sm sm:text-base text-[var(--sm-ink-secondary)] leading-relaxed">
-              Four geometric prototype emblems sit in a diamond around the center. On each trial, click the center dot
-              to reveal a rotated geometric figure, then click the prototype dock whose underlying family matches it.
-              Look closely at the <strong>inner star pinch/roundness</strong> and the{" "}
-              <strong>relative orbital positions of the two dots around the notch</strong> (ignore rotation angle and
-              outer tick marks).
+              Four shape emblems sit around the center. On each round, click the center dot to reveal a shape, then click the emblem it belongs to. Look closely at how pinched or round the inner star is, and where the two small dots sit around the pointed notch.
             </p>
           </div>
 
@@ -1156,7 +1151,7 @@ export const Stage4_NonVerbalBuffer: React.FC<StageProps> = ({
               onClick={startGlyphStudy}
               className="inline-flex items-center gap-2 px-6 py-3 rounded-lg text-sm font-semibold bg-[var(--sm-forest)] text-[var(--sm-accent-ink)] hover:opacity-90 disabled:opacity-45 whitespace-nowrap shrink-0 cursor-pointer"
             >
-              {subTransitionArmed ? "Begin Pattern Study (24 Trials)" : "Arming Controls..."}
+              {"Start pattern study (24 rounds)"}
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
@@ -1174,8 +1169,7 @@ export const Stage4_NonVerbalBuffer: React.FC<StageProps> = ({
               Category Mastery Estimate
             </h2>
             <p className="text-sm text-[var(--sm-ink-secondary)] leading-relaxed">
-              If shown brand-new rotated examples from the two geometric families you just practiced, what percentage do
-              you expect to classify accurately without feedback?
+              If you saw brand-new examples from the shape families you just practiced, what percentage do you expect to get right without feedback?
             </p>
           </div>
 
@@ -1193,14 +1187,13 @@ export const Stage4_NonVerbalBuffer: React.FC<StageProps> = ({
         <section className="max-w-3xl mx-auto rounded-xl border border-[var(--sm-border)] bg-[var(--sm-card)] p-6 sm:p-8 space-y-6">
           <div className="space-y-2">
             <div className="text-xs font-medium text-[var(--sm-sage)]">
-              Part 4B · Novel Transfer Check (22 Trials)
+              Part 4B · Novel Transfer Check (18 Trials)
             </div>
             <h2 className="font-editorial text-2xl sm:text-3xl font-semibold text-[var(--sm-ink)]">
               Zero-Feedback Transfer Classification
             </h2>
             <p className="text-sm sm:text-base text-[var(--sm-ink-secondary)] leading-relaxed">
-              You will now classify 22 new geometric examples across all four prototype docks without visual feedback.
-              After each dock click, indicate your confidence on the calibrated 25%–100% bar to advance.
+              You will now sort 18 new shapes into the four emblems, with no feedback. After each choice, rate how sure you are on the 25%–100% bar to move on.
             </p>
           </div>
 
@@ -1215,7 +1208,7 @@ export const Stage4_NonVerbalBuffer: React.FC<StageProps> = ({
               }}
               className="inline-flex items-center gap-2 px-6 py-3 rounded-lg text-sm font-semibold bg-[var(--sm-forest)] text-[var(--sm-accent-ink)] hover:opacity-90 disabled:opacity-45 whitespace-nowrap shrink-0 cursor-pointer"
             >
-              {subTransitionArmed ? "Begin Transfer Test" : "Arming Controls..."}
+              {"Start the pattern test"}
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
