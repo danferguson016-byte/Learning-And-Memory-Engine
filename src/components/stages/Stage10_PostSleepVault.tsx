@@ -147,7 +147,7 @@ export const Stage10_PostSleepVault: React.FC<StageProps> = ({
           msg: `Day-1 session ${res.payload.u} restored automatically from link.`,
         });
       } else {
-        setReturnCodeStatus({ kind: "error", msg: res.error });
+        setReturnCodeStatus({ kind: "error", msg: (res as { valid: false; error: string }).error });
       }
     }
   }, [onRestoreFromReturnToken]);
@@ -162,7 +162,7 @@ export const Stage10_PostSleepVault: React.FC<StageProps> = ({
   const handleApplyReturnCode = () => {
     const res = decodeReturnToken(returnCodeInput);
     if (!res.valid) {
-      setReturnCodeStatus({ kind: "error", msg: res.error });
+      setReturnCodeStatus({ kind: "error", msg: (res as { valid: false; error: string }).error });
       return;
     }
     onRestoreFromReturnToken?.(res.payload);

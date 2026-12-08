@@ -1079,7 +1079,7 @@ export const Stage8_InventoryTriageRetest: React.FC<StageProps> = ({
                   8B · Choose what to review (45 seconds)
                 </div>
                 <p className="text-sm text-[var(--sm-ink)] leading-snug">
-                  Pick the 4 topics from Part 6 you would review first if you had very little time before tomorrow’s exam. You have 45 seconds.
+                  Pick the 4 system titles from Part 6 you would review first if you had very little time before tomorrow’s recall check. You have 45 seconds.
                 </p>
               </div>
               <div className="rounded-xl border border-[var(--sm-border)] bg-[var(--sm-canvas)] p-4 space-y-1.5">

@@ -657,7 +657,7 @@ const RAW_SYSTEMS: readonly MicroSystemSpec[] = [
       ],
     },
     transfer4afc: {
-      question: "Using the Abstraction Ladder, which wording is lowest on the ladder for the instruction work your arms?",
+      question: "Using the Abstraction Ladder, which wording is lowest on the ladder for the instruction \"work your arms\"?",
       correctOption: "Do three sets of ten alternating dumbbell bicep curls with controlled lowering.",
       foils: [
         "Spend some time today doing a challenging upper body activity of your choice.",

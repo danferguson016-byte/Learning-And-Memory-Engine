@@ -157,7 +157,7 @@ export const Stage0_Intake: React.FC<StageProps> = ({
         onRestoreFromReturnToken(decoded.payload);
       } else {
         setReturnCodeInput(urlToken);
-        setReturnCodeError(decoded.error);
+        setReturnCodeError((decoded as { valid: false; error: string }).error);
         setShowReturnDrawer(true);
       }
     }
@@ -279,7 +279,7 @@ export const Stage0_Intake: React.FC<StageProps> = ({
     setReturnCodeError("");
     const decoded = decodeReturnToken(returnCodeInput);
     if (!decoded.valid) {
-      setReturnCodeError(decoded.error);
+      setReturnCodeError((decoded as { valid: false; error: string }).error);
       return;
     }
     onRestoreFromReturnToken?.(decoded.payload);
