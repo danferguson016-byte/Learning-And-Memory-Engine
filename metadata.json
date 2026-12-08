@@ -1,0 +1,6 @@
+{
+  "name": "Signature Minds — Cognitive & Exam Architecture Battery",
+  "description": "Signature Minds Comprehensive Learning, Memory & Exam Architecture Battery authored by Daniel M. Ferguson, PhD. Deterministic cognitive psychometrics, ISO 9241-411 motor calibration, dynamic pink-noise acoustic testing, and DataPipe telemetry.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
