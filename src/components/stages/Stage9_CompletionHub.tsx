@@ -76,7 +76,7 @@ export const Stage9_CompletionHub: React.FC<StageProps> = ({
   const returnLink = useMemo(() => {
     if (typeof window === "undefined") return `?return=${returnToken}`;
     const url = new URL(window.location.href);
-    url.searchParams.delete("mode");
+    url.searchParams.set("mode", "client");
     url.searchParams.set("return", returnToken);
     return url.toString();
   }, [returnToken]);
