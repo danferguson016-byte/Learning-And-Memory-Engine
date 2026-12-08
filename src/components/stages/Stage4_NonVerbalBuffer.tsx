@@ -1140,7 +1140,7 @@ export const Stage4_NonVerbalBuffer: React.FC<StageProps> = ({
               Shape matching game
             </h2>
             <p className="text-sm sm:text-base text-[var(--sm-ink-secondary)] leading-relaxed">
-              Four shape emblems sit around the center. On each round, click the center dot to reveal a shape, then click the emblem it belongs to. Look closely at how pinched or round the inner star is, and where the two small dots sit around the pointed notch.
+              Four crest emblems sit around the center. On each round, click the center dot to reveal a crest, then click the emblem it belongs to. Look closely at two things: whether the top edge is pointed or rounded, and how high the stripe sits.
             </p>
           </div>
 

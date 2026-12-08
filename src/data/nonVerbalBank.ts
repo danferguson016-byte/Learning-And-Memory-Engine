@@ -3,7 +3,7 @@
  * - Zero English words or pronounceable labels inside active stimuli (protects phonological loop)
  * - Equal-perimeter (P = 240.0 px exact) CPT polygon geometry & 192-trial ISI palindrome scheduler
  * - Exact Kessels (2000) 9-block Corsi coordinates & 24 disjoint crossing-equated sequences
- * - Unified 2D Shepard Confusable-Pair Astroid-Orbital Glyph generator
+ * - Unified 2D Shepard Confusable-Pair Crest Emblem generator
  */
 
 export interface Point2D {
@@ -500,8 +500,8 @@ export function buildGlyphInductionSchedule(seed: number): GlyphInductionSchedul
 
     if (!isEffortAnchor) {
       for (let attempt = 0; attempt < 60; attempt++) {
-        const candU = c.u + gaussianRng(rng) * 0.2;
-        const candV = c.v + gaussianRng(rng) * 0.2;
+        const candU = c.u + gaussianRng(rng) * 0.14;
+        const candV = c.v + gaussianRng(rng) * 0.14;
         if (nearestFamily(candU, candV) === familyId) {
           u = candU;
           v = candV;
@@ -624,11 +624,10 @@ export function buildGlyphInductionSchedule(seed: number): GlyphInductionSchedul
 }
 
 /**
- * Renders a continuous non-verbal Astroid-Orbital Geometric Figure onto a 2D Canvas.
- * - `u` modulates 4-fold inner curve pinch vs. rounded superellipse swell + core proportion
- * - `v` modulates dual satellite radial offset & phase relative to the directional anchor notch
- * - `globalRotationRad` removes fixed-orientation shortcuts
- * - `nuisanceTicks` in {5, 6, 7} adds irrelevant outer ticks preventing counting shortcuts
+ * Renders an upright non-verbal "crest" emblem onto a 2D Canvas (no words, no rotation shortcuts).
+ * - `u` sets the top edge of the crest: low u is a pointed chevron, high u is a rounded arch
+ * - `v` sets the height of the stripe across the shield: low v is a low stripe, high v is a high stripe
+ * - `globalRotationRad` and `nuisanceTicks` are kept for compatibility and are 0 in the current schedules
  */
 export function drawAstroidOrbitalGlyph(
   ctx: CanvasRenderingContext2D,
@@ -638,8 +637,6 @@ export function drawAstroidOrbitalGlyph(
   params: { u: number; v: number; globalRotationRad: number; nuisanceTicks: 0 | 5 | 6 | 7 },
   palette: { stroke: string; accent: string; muted: string; fill: string }
 ): void {
-  const uNorm = Math.max(-1.4, Math.min(1.4, params.u));
-  const vNorm = Math.max(-1.4, Math.min(1.4, params.v));
 
   ctx.save();
   ctx.translate(cx, cy);
@@ -662,80 +659,53 @@ export function drawAstroidOrbitalGlyph(
     ctx.stroke();
   }
 
-  // Primary directional anchor notch on outer ring (angle 0 in local frame)
-  ctx.beginPath();
-  ctx.moveTo(radius - 7, -4);
-  ctx.lineTo(radius + 1, 0);
-  ctx.lineTo(radius - 7, 4);
-  ctx.closePath();
-  ctx.fillStyle = palette.stroke;
-  ctx.fill();
+  // Crest geometry (all upright). u -> top-edge silhouette, v -> stripe height.
+  const mix = (x: number) => Math.max(0, Math.min(1, 0.5 + x * 0.55));
+  const su = mix(params.u); // 0 = pointed chevron, 1 = rounded arch
+  const sv = mix(params.v); // 0 = low stripe, 1 = high stripe
+  const halfW = radius * 0.62;
+  const shoulderY = -radius * 0.16;
+  const peakH = radius * 0.62; // same peak height for chevron and arch
+  const sideEndY = radius * 0.22;
+  const tipY = radius * 0.72;
 
-  // Continuous 4-fold inner Astroid-Superellipse curve modulated by `u`
-  // u < 0 => pinched inward star-astroid; u > 0 => rounded outward cushion
-  const pinchDepth = 0.24 - uNorm * 0.16; // ~0.04 (swollen) to ~0.46 (pinched)
-  const coreRadius = radius * (0.56 + uNorm * 0.06);
+  const traceCrest = () => {
+    const steps = 48;
+    ctx.beginPath();
+    for (let i = 0; i <= steps; i++) {
+      const tt = -1 + (2 * i) / steps;
+      const chevron = 1 - Math.abs(tt);
+      const arch = Math.sqrt(Math.max(0, 1 - tt * tt));
+      const x = tt * halfW;
+      const y = shoulderY - peakH * ((1 - su) * chevron + su * arch);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.lineTo(halfW, sideEndY);
+    ctx.quadraticCurveTo(halfW * 0.9, radius * 0.58, 0, tipY);
+    ctx.quadraticCurveTo(-halfW * 0.9, radius * 0.58, -halfW, sideEndY);
+    ctx.closePath();
+  };
 
-  ctx.beginPath();
-  const steps = 96;
-  for (let i = 0; i <= steps; i++) {
-    const t = (i / steps) * Math.PI * 2;
-    const r = coreRadius * (1 + pinchDepth * Math.cos(4 * t));
-    const px = r * Math.cos(t);
-    const py = r * Math.sin(t);
-    if (i === 0) ctx.moveTo(px, py);
-    else ctx.lineTo(px, py);
-  }
-  ctx.closePath();
+  traceCrest();
   ctx.fillStyle = palette.fill;
   ctx.fill();
-  ctx.strokeStyle = palette.stroke;
-  ctx.lineWidth = 2.2;
-  ctx.stroke();
 
-  // Inner crossbar echo scaled by u
-  const innerBar = radius * (0.19 + (uNorm + 1.4) * 0.06);
-  ctx.beginPath();
-  ctx.moveTo(-innerBar, 0);
-  ctx.lineTo(innerBar, 0);
-  ctx.strokeStyle = palette.stroke;
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
-
-  // Dual orbital satellites modulated continuously by `v` (phase angle + radial offset)
-  const satPhase1 = 0.65 + vNorm * 0.62; // radians relative to anchor notch
-  const satPhase2 = Math.PI + satPhase1 * 0.78;
-  const satRad1 = radius * (0.74 + vNorm * 0.1);
-  const satRad2 = radius * (0.74 - vNorm * 0.08);
-  const satSize1 = Math.max(3.5, radius * 0.115);
-  const satSize2 = Math.max(2.8, radius * 0.085);
-
-  const s1x = Math.cos(satPhase1) * satRad1;
-  const s1y = Math.sin(satPhase1) * satRad1;
-  const s2x = Math.cos(satPhase2) * satRad2;
-  const s2y = Math.sin(satPhase2) * satRad2;
-
-  // Tether chord connecting primary satellite to center
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.lineTo(s1x, s1y);
-  ctx.strokeStyle = palette.accent;
-  ctx.lineWidth = 1.4;
-  ctx.stroke();
-
-  // Primary solid satellite node
-  ctx.beginPath();
-  ctx.arc(s1x, s1y, satSize1, 0, Math.PI * 2);
+  // Stripe across the shield, clipped to the crest body
+  ctx.save();
+  traceCrest();
+  ctx.clip();
+  const bandY = radius * (0.46 - 0.52 * sv);
+  const bandH = radius * 0.15;
   ctx.fillStyle = palette.accent;
-  ctx.fill();
+  ctx.fillRect(-halfW, bandY - bandH / 2, halfW * 2, bandH);
+  ctx.restore();
 
-  // Secondary hollow satellite node
-  ctx.beginPath();
-  ctx.arc(s2x, s2y, satSize2, 0, Math.PI * 2);
-  ctx.fillStyle = palette.fill;
-  ctx.fill();
+  traceCrest();
   ctx.strokeStyle = palette.stroke;
-  ctx.lineWidth = 1.8;
+  ctx.lineWidth = 2.4;
+  ctx.lineJoin = "miter";
+  ctx.miterLimit = 4;
   ctx.stroke();
 
   ctx.restore();
